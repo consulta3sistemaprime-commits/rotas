@@ -71,16 +71,18 @@
   .cab .ic { width: var(--ic-cab); height: var(--ic-cab); color: var(--cor, #999); }
   .lin .ic { width: var(--ic-lin); height: var(--ic-lin); margin-top: .08rem; }
   .alerta .ic { width: var(--ic-alerta); height: var(--ic-alerta); color: #f59e0b; }
-  .lin .i-truck { color: #475569; }
-  .lin .i-clock { color: #3b82f6; }
-  .lin .i-sync  { color: #7c5cbf; }
-  .lin .i-pin   { color: #ef4444; }
+  .lin .i-truck  { color: #475569; }
+  .lin .i-clock  { color: #3b82f6; }
+  .lin .i-sync   { color: #7c5cbf; }
+  .lin .i-pin    { color: #ef4444; }
+  .lin .i-star   { color: #eab308; }
+  .lin .i-person { color: #0284c7; }
+  .lin .i-route  { color: #0d9488; }
 
   /* lista com rolagem circular */
   .lista { flex: 1; min-height: 0; overflow: hidden; background: var(--fundo); }
   .rola { will-change: transform; }
   .set { display: flex; flex-direction: column; gap: var(--gap-cards); padding: var(--gap-cards) var(--gap-cards) 0; }
-  /* espaço em branco no fim de cada volta: separa o último card do primeiro */
   .espaco { flex: none; height: var(--espaco-loop); }
 
   /* cartão: foto à esquerda, informações uma abaixo da outra */
@@ -127,66 +129,60 @@
 <div id="bloqueio"><div>Acesso negado</div><small>Chave de acesso ausente ou inválida. Abra o painel com <b>#chave=SUA_CHAVE</b> no final do endereço.</small></div>
 
 <script>
-  /* =====================================================================
-     AJUSTES  (é só mexer aqui)
-     ===================================================================== */
   const CFG = {
     apiUrl: 'https://script.google.com/macros/s/AKfycbxTljQ3G0Eh-7k0K8Ev0_387Ahn7MetuE_t2jlICsbQnOdD4XzrH24BPFdlvpkLYugL/exec',
-    atualizarMs: 30000,   // de quanto em quanto tempo busca dados novos
-    chave: '',            // chave de acesso (opcional aqui). O melhor é abrir o painel com #chave=SUA_CHAVE no endereço:
-                          // ela fica guardada no navegador da TV e some da barra. Veja gerarChave() no Code.gs.
-    velocidade: 1.6,      // rolagem contínua: rem por segundo (1.6 = uns 27 px/s numa TV Full HD)
-    barra: {                 // barra de título no topo
-      mostrar: true,         // false = esconde a barra
+    atualizarMs: 30000,
+    chave: '',
+    velocidade: 1.6,
+    barra: {
+      mostrar: true,
       titulo: 'Rotas Macavi',
-      logo: 'https://drive.google.com/thumbnail?id=19rIhrDYv1THdzEwkCL295NnbTzZz1fcz&sz=w600',              // link da logo (PNG/SVG/JPG). Vazio = sem logo. Pode ser link completo ou arquivo do repositório (ex.: 'logo.png')
-      corFundo: '#f2e600',   // cor da barra
+      logo: 'https://drive.google.com/thumbnail?id=19rIhrDYv1THdzEwkCL295NnbTzZz1fcz&sz=w600',
+      corFundo: '#f2e600',
       corTexto: '#1c1c1c',
-      segundos: true,        // mostra os segundos no relógio
-      fusoHorario: ''        // vazio = horário do computador da TV. Ex.: 'America/Fortaleza'
+      segundos: true,
+      fusoHorario: ''
     },
-    cacheFotosDias: 7,    // guarda as fotos no navegador por quantos dias (0 = não guardar). Evita baixar tudo a cada recarga
+    cacheFotosDias: 7,
 
-    /* Tamanhos. Número = rem (1 rem = tamanho da letra base). Texto = qualquer valor CSS.
-       Para aumentar/diminuir TUDO de uma vez, mexa só em fonteBase. */
     tamanhos: {
-      fonteBase: 'clamp(11px, 0.9vw, 30px)', // tamanho-base de tudo. Ex.: '1.1vw' (maior), '0.8vw' (menor), '18px' (fixo)
-      gapColunas: 0.6,       // espaço entre as colunas e nas bordas da tela
-      fotoCard: 3.8,         // diâmetro da foto redonda
-      fonteCabecalho: 1.25,  // título da coluna ("Em rota")
-      fonteContador: 1.15,   // número na bolinha colorida
-      fonteTitulo: 1.1,      // nome do motorista / placa
-      fonteTexto: 0.92,      // linhas de detalhe (veículo, horário, destino)
-      fonteAlerta: 1,        // "Sem motorista definido"
-      iconeCabecalho: 1.6,   // ícone ao lado do título da coluna
-      iconeLinha: 1.05,      // ícones das linhas de detalhe
-      iconeAlerta: 1.15,     // ícone do alerta
-      gapCards: 0.6,         // espaço entre um card e outro
-      paddingCard: '0.65rem 0.8rem', // respiro interno do card (vertical horizontal)
-      alturaBarra: 3.6,      // altura da barra de título
-      alturaLogo: 2.5,       // altura da logo dentro da barra
-      fonteTituloBarra: 1.5, // texto do título da barra
-      fonteHora: 1.7,        // relógio
-      fonteData: 0.8,        // data (abaixo do relógio)
-      espacoLoop: 14         // ESPAÇO EM BRANCO entre o último card e o primeiro, na rolagem em loop
+      fonteBase: 'clamp(11px, 0.9vw, 30px)',
+      gapColunas: 0.6,
+      fotoCard: 3.8,
+      fonteCabecalho: 1.25,
+      fonteContador: 1.15,
+      fonteTitulo: 1.1,
+      fonteTexto: 0.92,
+      fonteAlerta: 1,
+      iconeCabecalho: 1.6,
+      iconeLinha: 1.05,
+      iconeAlerta: 1.15,
+      gapCards: 0.6,
+      paddingCard: '0.65rem 0.8rem',
+      alturaBarra: 3.6,
+      alturaLogo: 2.5,
+      fonteTituloBarra: 1.5,
+      fonteHora: 1.7,
+      fonteData: 0.8,
+      espacoLoop: 14
     },
 
-    /* Ícones por link de PNG (ou SVG/JPG/WEBP). Vazio ('') = usa o ícone embutido.
-       Pode ser link completo (https://...) ou arquivo do seu repositório (ex.: 'icones/truck.png').
-       Dica: PNG quadrado com fundo transparente, uns 64 a 128 px. */
-    iconesColuna: {          // ícone do cabeçalho de cada coluna
+    iconesColuna: {
       veiculos: '',
       motoristas: '',
       carregando: '',
       emrota: '',
       retornando: ''
     },
-    iconesLinha: {           // ícones das linhas dentro dos cards
-      truck: '',             // veículo
-      clock: '',             // horário de saída
-      sync: '',              // atualizado em (retornando)
-      pin: '',               // destino
-      warn: ''               // alerta "sem motorista"
+    iconesLinha: {
+      truck: '',
+      clock: '',
+      sync: '',
+      pin: '',
+      star: '',
+      person: '',
+      route: '',
+      warn: ''
     }
   };
 
@@ -194,9 +190,7 @@
     veiculos: '#22a06b', motoristas: '#2f6fd6', carregando: '#c98a3a',
     emrota: '#d9534f', retornando: '#7c5cbf'
   };
-  /* ===================================================================== */
 
-  // aplica CFG.tamanhos nas variáveis de CSS
   (function aplicarTamanhos() {
     const VARS = {
       fonteBase: '--fonte-base', gapColunas: '--gap-colunas', fotoCard: '--foto',
@@ -215,20 +209,21 @@
     });
   })();
 
-  // Ícones embutidos (Material Design, em SVG)
   const ICONES = {
-    check: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
-    user:  'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
-    box:   'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
-    truck: 'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
-    back:  'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
-    clock: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
-    pin:   'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
-    sync:  'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
-    warn:  'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'
+    check:  'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+    user:   'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    box:    'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
+    truck:  'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+    back:   'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+    clock:  'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+    pin:    'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+    sync:   'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
+    star:   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+    person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    route:  'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
+    warn:   'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'
   };
 
-  /* ---------- barra de título: logo, título, data e hora ---------- */
   (function barra() {
     const B = CFG.barra || {};
     if (B.mostrar === false) document.body.classList.add('sem-barra');
@@ -266,7 +261,6 @@
     });
   }
 
-  // Ícone: se houver link de imagem, usa <img>; senão, o SVG embutido com o mesmo nome
   function icone(nome, url) {
     if (url) return '<img class="ic i-' + nome + '" src="' + esc(url) + '" alt="">';
     return '<svg class="ic i-' + nome + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONES[nome] || '') + '"/></svg>';
@@ -274,13 +268,11 @@
   function iconeLinha(nome) { return icone(nome, (CFG.iconesLinha || {})[nome] || ''); }
   function iconeColuna(id, nome) { return icone(nome, (CFG.iconesColuna || {})[id] || ''); }
 
-  /* ---------- chave de acesso ---------- */
   const CHAVE_ARMAZ = 'painel_chave';
   function lerArmaz() { try { return localStorage.getItem(CHAVE_ARMAZ) || ''; } catch (e) { return ''; } }
   function gravarArmaz(k) { try { localStorage.setItem(CHAVE_ARMAZ, k); } catch (e) {} }
 
   function lerChave() {
-    // 1) #chave=... no endereço: vale mais que tudo; é guardada e some da barra de endereço
     const m = String(location.hash || '').match(/[#&]chave=([^&]+)/);
     if (m) {
       let k = m[1];
@@ -292,7 +284,6 @@
         return k;
       }
     }
-    // 2) chave escrita em CFG.chave   3) chave guardada no navegador
     return (CFG.chave || '').trim() || lerArmaz();
   }
   let chave = lerChave();
@@ -385,10 +376,6 @@
     });
   }
 
-  /* ---------- cache de fotos no navegador (IndexedDB) ----------
-     As fotos baixadas ficam guardadas no navegador da TV. Ao recarregar a página (ou reiniciar o PC)
-     elas aparecem na hora, sem pedir nada ao Apps Script. Passado o prazo (CFG.cacheFotosDias),
-     a foto é baixada de novo, para pegar eventuais trocas de imagem com o mesmo nome. */
   const DB_NOME = 'painel_fotos';
   const DB_LOJA = 'fotos';
   let dbPromessa = null;
@@ -407,7 +394,6 @@
     return dbPromessa;
   }
 
-  // carrega as fotos guardadas (as mais velhas que o prazo são apagadas) antes da primeira tela
   function carregarCacheFotos() {
     const dias = Number(CFG.cacheFotosDias) || 0;
     if (dias <= 0) return Promise.resolve();
@@ -428,7 +414,6 @@
         } catch (e) { resolve(); }
       });
     });
-    // se o navegador demorar mais de 3 s, segue sem o cache
     return Promise.race([lido, new Promise(function (r) { setTimeout(r, 3000); })]);
   }
 
@@ -485,7 +470,7 @@
 
   function atualizar() {
     if (!chave) chave = lerChave();
-    if (!chave && !jaPediu) {              // primeira vez, sem chave: pergunta uma vez só
+    if (!chave && !jaPediu) {
       jaPediu = true;
       const k = (window.prompt('Digite a chave de acesso do painel:') || '').trim();
       if (k) { chave = k; gravarArmaz(k); }
@@ -513,7 +498,6 @@
       .finally(agendar);
   }
 
-  // colou um #chave=... novo na barra de endereço com a página aberta: usa na hora, sem recarregar
   window.addEventListener('hashchange', function () {
     if (!/[#&]chave=/.test(location.hash)) return;
     chave = lerChave();
@@ -522,18 +506,10 @@
     atualizar();
   });
 
-  /* ---------- rolagem circular, sem fim ----------
-     Quando a lista não cabe na coluna, ela ganha uma cópia de si mesma logo abaixo.
-     Cada volta termina com um espaço em branco (CFG.tamanhos.espacoLoop), então dá para ver
-     onde a lista acaba e onde recomeça. Ao terminar a 1ª cópia, a posição volta a zero,
-     que é visualmente idêntico, então a rolagem anda sempre no mesmo sentido. */
-
-  // altura de uma volta (H) e se o conteúdo cabe na coluna (sem contar o espaço em branco)
   function medidas(l) {
     const rola = l.firstElementChild;
     const set = rola.firstElementChild;
     if (!set || !set.classList.contains('set')) return null;
-    // fixa a altura da volta em pixels inteiros: a emenda fim -> início fica exata, sem salto de subpixel
     if (set.dataset.h === undefined) {
       set.style.height = '';
       const h = Math.ceil(set.getBoundingClientRect().height);
@@ -546,7 +522,6 @@
     const espaco = fim && fim.classList.contains('espaco') ? fim.getBoundingClientRect().height : 0;
     return { rola: rola, H: H, cabe: (H - espaco) <= l.clientHeight + 4 };
   }
-  // se a tela mudar de tamanho, mede de novo
   window.addEventListener('resize', function () {
     document.querySelectorAll('.set').forEach(function (s) { s.style.height = ''; delete s.dataset.h; });
   });
@@ -588,7 +563,6 @@
     requestAnimationFrame(quadro);
   }
 
-  // Roda do mouse (no PC): rola na mão, também em círculo, e pausa a rolagem automática por 8 s
   document.addEventListener('wheel', function (e) {
     const l = e.target.closest && e.target.closest('.lista');
     if (!l) return;
@@ -599,7 +573,7 @@
     s.pausa = performance.now() + 8000;
   }, { passive: true });
 
-  carregarCacheFotos().then(atualizar);   // fotos guardadas primeiro; depois busca os dados
+  carregarCacheFotos().then(atualizar);
   requestAnimationFrame(quadro);
 </script>
 </body>

@@ -16,6 +16,8 @@
     --ic-cab: 1.6rem; --ic-lin: 1.05rem; --ic-alerta: 1.15rem;
     --gap-cards: .6rem; --pad-card: .65rem .8rem;
     --espaco-loop: 14rem;
+    --h-barra: 3.6rem; --logo: 2.5rem; --f-barra: 1.5rem; --f-hora: 1.7rem; --f-data: .8rem;
+    --barra-fundo: #f2e600; --barra-texto: #1c1c1c;
 
     --fundo: #f1f3f6; --card: #fff; --borda: #dde1e7;
     --texto: #1c1c1c; --suave: #5b6472;
@@ -26,6 +28,21 @@
     margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
     background: var(--fundo); color: var(--texto); font-family: Roboto, Arial, sans-serif;
   }
+  /* barra de título */
+  #barra {
+    flex: none; height: var(--h-barra); display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: 0 1rem; background: var(--barra-fundo); color: var(--barra-texto);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .25); position: relative; z-index: 2;
+  }
+  body.sem-barra #barra { display: none; }
+  #barra .esq { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+  #barra .logo { height: var(--logo); width: auto; max-width: 12rem; object-fit: contain; }
+  #barra .logo[hidden] { display: none; }
+  #barra .titulo { font-size: var(--f-barra); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #barra .dir { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+  #barra .hora { font-size: var(--f-hora); font-weight: 700; font-variant-numeric: tabular-nums; }
+  #barra .data { font-size: var(--f-data); font-weight: 500; opacity: .8; }
+  #barra .data::first-letter { text-transform: uppercase; }
   #grade {
     flex: 1; min-height: 0; display: grid; gap: var(--gap-colunas); padding: var(--gap-colunas);
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -101,6 +118,10 @@
 </style>
 </head>
 <body>
+<div id="barra">
+  <div class="esq"><img class="logo" id="logo" alt="" hidden><span class="titulo" id="tituloBarra"></span></div>
+  <div class="dir"><span class="hora" id="hora"></span><span class="data" id="data"></span></div>
+</div>
 <div id="grade"></div>
 <div id="rodape">Carregando…</div>
 <div id="bloqueio"><div>Acesso negado</div><small>Chave de acesso ausente ou inválida. Abra o painel com <b>#chave=SUA_CHAVE</b> no final do endereço.</small></div>
@@ -115,6 +136,16 @@
     chave: '',            // chave de acesso (opcional aqui). O melhor é abrir o painel com #chave=SUA_CHAVE no endereço:
                           // ela fica guardada no navegador da TV e some da barra. Veja gerarChave() no Code.gs.
     velocidade: 1.6,      // rolagem contínua: rem por segundo (1.6 = uns 27 px/s numa TV Full HD)
+    barra: {                 // barra de título no topo
+      mostrar: true,         // false = esconde a barra
+      titulo: 'Rotas Macavi',
+      logo: '',              // link da logo (PNG/SVG/JPG). Vazio = sem logo. Pode ser link completo ou arquivo do repositório (ex.: 'logo.png')
+      corFundo: '#f2e600',   // cor da barra
+      corTexto: '#1c1c1c',
+      segundos: true,        // mostra os segundos no relógio
+      fusoHorario: ''        // vazio = horário do computador da TV. Ex.: 'America/Fortaleza'
+    },
+    cacheFotosDias: 7,    // guarda as fotos no navegador por quantos dias (0 = não guardar). Evita baixar tudo a cada recarga
 
     /* Tamanhos. Número = rem (1 rem = tamanho da letra base). Texto = qualquer valor CSS.
        Para aumentar/diminuir TUDO de uma vez, mexa só em fonteBase. */
@@ -132,6 +163,11 @@
       iconeAlerta: 1.15,     // ícone do alerta
       gapCards: 0.6,         // espaço entre um card e outro
       paddingCard: '0.65rem 0.8rem', // respiro interno do card (vertical horizontal)
+      alturaBarra: 3.6,      // altura da barra de título
+      alturaLogo: 2.5,       // altura da logo dentro da barra
+      fonteTituloBarra: 1.5, // texto do título da barra
+      fonteHora: 1.7,        // relógio
+      fonteData: 0.8,        // data (abaixo do relógio)
       espacoLoop: 14         // ESPAÇO EM BRANCO entre o último card e o primeiro, na rolagem em loop
     },
 
@@ -167,7 +203,8 @@
       fonteCabecalho: '--f-cab', fonteContador: '--f-contador', fonteTitulo: '--f-titulo',
       fonteTexto: '--f-texto', fonteAlerta: '--f-alerta',
       iconeCabecalho: '--ic-cab', iconeLinha: '--ic-lin', iconeAlerta: '--ic-alerta',
-      gapCards: '--gap-cards', paddingCard: '--pad-card', espacoLoop: '--espaco-loop'
+      gapCards: '--gap-cards', paddingCard: '--pad-card', espacoLoop: '--espaco-loop',
+      alturaBarra: '--h-barra', alturaLogo: '--logo', fonteTituloBarra: '--f-barra', fonteHora: '--f-hora', fonteData: '--f-data'
     };
     const t = CFG.tamanhos || {};
     Object.keys(VARS).forEach(function (k) {
@@ -190,6 +227,33 @@
     sync:  'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
     warn:  'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'
   };
+
+  /* ---------- barra de título: logo, título, data e hora ---------- */
+  (function barra() {
+    const B = CFG.barra || {};
+    if (B.mostrar === false) document.body.classList.add('sem-barra');
+    const st = document.documentElement.style;
+    if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
+    if (B.corTexto) st.setProperty('--barra-texto', B.corTexto);
+    document.getElementById('tituloBarra').textContent = B.titulo || '';
+    if (B.logo) {
+      const l = document.getElementById('logo');
+      l.src = B.logo; l.hidden = false;
+      l.onerror = function () { l.hidden = true; };
+    }
+    const opc = B.fusoHorario ? { timeZone: B.fusoHorario } : {};
+    let fHora, fData;
+    try {
+      fHora = new Intl.DateTimeFormat('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit', hour12: false }, B.segundos === false ? {} : { second: '2-digit' }, opc));
+      fData = new Intl.DateTimeFormat('pt-BR', Object.assign({ weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }, opc));
+    } catch (e) {
+      fHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      fData = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    }
+    const eH = document.getElementById('hora'), eD = document.getElementById('data');
+    function tick() { const d = new Date(); eH.textContent = fHora.format(d); eD.textContent = fData.format(d); }
+    tick(); setInterval(tick, 1000);
+  })();
 
   const fotos = new Map();
   const pedidas = new Set();
@@ -321,6 +385,61 @@
     });
   }
 
+  /* ---------- cache de fotos no navegador (IndexedDB) ----------
+     As fotos baixadas ficam guardadas no navegador da TV. Ao recarregar a página (ou reiniciar o PC)
+     elas aparecem na hora, sem pedir nada ao Apps Script. Passado o prazo (CFG.cacheFotosDias),
+     a foto é baixada de novo, para pegar eventuais trocas de imagem com o mesmo nome. */
+  const DB_NOME = 'painel_fotos';
+  const DB_LOJA = 'fotos';
+  let dbPromessa = null;
+
+  function abrirDb() {
+    if (dbPromessa) return dbPromessa;
+    dbPromessa = new Promise(function (resolve) {
+      try {
+        const req = indexedDB.open(DB_NOME, 1);
+        req.onupgradeneeded = function () { req.result.createObjectStore(DB_LOJA); };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return dbPromessa;
+  }
+
+  // carrega as fotos guardadas (as mais velhas que o prazo são apagadas) antes da primeira tela
+  function carregarCacheFotos() {
+    const dias = Number(CFG.cacheFotosDias) || 0;
+    if (dias <= 0) return Promise.resolve();
+    const limite = Date.now() - dias * 86400000;
+    const lido = abrirDb().then(function (db) {
+      if (!db) return;
+      return new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(DB_LOJA, 'readwrite');
+          tx.objectStore(DB_LOJA).openCursor().onsuccess = function (e) {
+            const c = e.target.result;
+            if (!c) return;
+            const v = c.value;
+            if (v && v.src && v.t >= limite) fotos.set(c.key, v.src); else c.delete();
+            c.continue();
+          };
+          tx.oncomplete = tx.onerror = tx.onabort = function () { resolve(); };
+        } catch (e) { resolve(); }
+      });
+    });
+    // se o navegador demorar mais de 3 s, segue sem o cache
+    return Promise.race([lido, new Promise(function (r) { setTimeout(r, 3000); })]);
+  }
+
+  function guardarFoto(caminho, src) {
+    if (!src || !(Number(CFG.cacheFotosDias) > 0)) return;
+    abrirDb().then(function (db) {
+      if (!db) return;
+      try { db.transaction(DB_LOJA, 'readwrite').objectStore(DB_LOJA).put({ src: src, t: Date.now() }, caminho); } catch (e) {}
+    });
+  }
+
   function aplicarFoto(caminho, src) {
     if (!src) return;
     document.querySelectorAll('img.foto').forEach(function (i) {
@@ -347,7 +466,7 @@
         ativos++;
         chamarApi({ acao: 'fotos', caminhos: JSON.stringify(lote) })
           .then(function (r) {
-            Object.keys(r).forEach(function (k) { fotos.set(k, r[k]); aplicarFoto(k, r[k]); });
+            Object.keys(r).forEach(function (k) { fotos.set(k, r[k]); aplicarFoto(k, r[k]); guardarFoto(k, r[k]); });
           })
           .catch(function () {
             lote.forEach(function (k) { pedidas.delete(k); });
@@ -480,7 +599,7 @@
     s.pausa = performance.now() + 8000;
   }, { passive: true });
 
-  atualizar();
+  carregarCacheFotos().then(atualizar);   // fotos guardadas primeiro; depois busca os dados
   requestAnimationFrame(quadro);
 </script>
 </body>

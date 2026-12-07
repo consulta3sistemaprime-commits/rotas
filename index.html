@@ -16,8 +16,8 @@
     --ic-cab: 1.6rem; --ic-lin: 1.05rem; --ic-alerta: 1.15rem;
     --gap-cards: .6rem; --pad-card: .65rem .8rem;
     --espaco-loop: 14rem;
-    --h-barra: 3.6rem; --logo: 2.5rem; --f-barra: 1.5rem; --f-hora: 1.7rem; --f-data: .8rem;
-    --barra-fundo: #f2e600; --barra-texto: #1c1c1c;
+    --h-barra: 4.6rem; --logo: 3.2rem; --f-barra: 1.5rem; --f-hora: 2.3rem; --f-data: .9rem;
+    --barra-fundo: #4a2c10; --barra-fundo2: #1f1209; --barra-texto: #fff; --barra-data: #f7b733; --barra-destaque: #f7931e;
 
     --fundo: #f1f3f6; --card: #fff; --borda: #dde1e7;
     --texto: #1c1c1c; --suave: #5b6472;
@@ -31,17 +31,22 @@
   /* barra de título */
   #barra {
     flex: none; height: var(--h-barra); display: flex; align-items: center; justify-content: space-between;
-    gap: 1rem; padding: 0 1rem; background: var(--barra-fundo); color: var(--barra-texto);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, .25); position: relative; z-index: 2;
+    gap: 1.2rem; padding: 0 1rem;
+    background: linear-gradient(180deg, var(--barra-fundo) 0%, var(--barra-fundo2) 100%); color: var(--barra-texto);
+    border-bottom: .2rem solid var(--barra-destaque); position: relative; z-index: 2;
   }
   body.sem-barra #barra { display: none; }
   #barra .esq { display: flex; align-items: center; gap: .8rem; min-width: 0; }
-  #barra .logo { height: var(--logo); width: auto; max-width: 12rem; object-fit: contain; }
+  #barra .logo {
+    height: var(--logo); width: auto; max-width: 14rem; object-fit: contain; border-radius: .4rem;
+    box-shadow: 0 0 0 .12rem var(--barra-destaque);
+  }
   #barra .logo[hidden] { display: none; }
-  #barra .titulo { font-size: var(--f-barra); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #barra .titulo { font-size: var(--f-barra); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #barra .titulo:empty { display: none; }
   #barra .dir { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
-  #barra .hora { font-size: var(--f-hora); font-weight: 700; font-variant-numeric: tabular-nums; }
-  #barra .data { font-size: var(--f-data); font-weight: 500; opacity: .8; }
+  #barra .hora { font-size: var(--f-hora); font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+  #barra .data { font-size: var(--f-data); font-weight: 700; color: var(--barra-data); }
   #barra .data::first-letter { text-transform: uppercase; }
   #grade {
     flex: 1; min-height: 0; display: grid; gap: var(--gap-colunas); padding: var(--gap-colunas);
@@ -157,8 +162,11 @@
       mostrar: true,
       titulo: 'Rotas Macavi',
       logo: 'https://drive.google.com/thumbnail?id=19rIhrDYv1THdzEwkCL295NnbTzZz1fcz&sz=w600',
-      corFundo: '#f2e600',
-      corTexto: '#1c1c1c',
+      corFundo: '#4a2c10',
+      corFundo2: '#1f1209',
+      corTexto: '#ffffff',
+      corData: '#f7b733',
+      corDestaque: '#f7931e',
       segundos: true,
       fusoHorario: ''
     },
@@ -178,11 +186,11 @@
       iconeAlerta: 1.15,
       gapCards: 0.6,
       paddingCard: '0.65rem 0.8rem',
-      alturaBarra: 3.6,
-      alturaLogo: 2.5,
+      alturaBarra: 4.6,
+      alturaLogo: 3.2,
       fonteTituloBarra: 1.5,
-      fonteHora: 1.7,
-      fonteData: 0.8,
+      fonteHora: 2.3,
+      fonteData: 0.9,
       espacoLoop: 14
     },
 
@@ -248,7 +256,10 @@
     if (B.mostrar === false) document.body.classList.add('sem-barra');
     const st = document.documentElement.style;
     if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
+    if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);
     if (B.corTexto) st.setProperty('--barra-texto', B.corTexto);
+    if (B.corData) st.setProperty('--barra-data', B.corData);
+    if (B.corDestaque) st.setProperty('--barra-destaque', B.corDestaque);
     document.getElementById('tituloBarra').textContent = B.titulo || '';
     if (B.logo) {
       const l = document.getElementById('logo');
@@ -267,6 +278,15 @@
     const eH = document.getElementById('hora'), eD = document.getElementById('data');
     function tick() { const d = new Date(); eH.textContent = fHora.format(d); eD.textContent = fData.format(d); }
     tick(); setInterval(tick, 1000);
+  })();
+
+  // hora do rodapé: usa o mesmo fuso do relógio da barra (não a hora do servidor do Apps Script)
+  const horaAgora = (function () {
+    const z = (CFG.barra && CFG.barra.fusoHorario) ? { timeZone: CFG.barra.fusoHorario } : {};
+    let f;
+    try { f = new Intl.DateTimeFormat('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }, z)); }
+    catch (e) { f = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
+    return function () { return f.format(new Date()); };
   })();
 
   const fotos = new Map();
@@ -547,7 +567,7 @@ function formatarLinhaVeiculo(l) {
         bloquear(false);
         render(d);
         pedirFotos(d);
-        rodape('Atualizado às ' + d.hora);
+        rodape('Atualizado às ' + horaAgora());
       })
       .catch(function (e) {
         if (e && e.codigo === 'nao_autorizado') {

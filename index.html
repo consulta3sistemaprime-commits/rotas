@@ -79,9 +79,22 @@
   .lin .i-person { color: #0284c7; }
   .lin .i-route  { color: #0d9488; }
 
-  .estrelas { display: inline-flex; align-items: center; gap: .12rem; }
-  .estrelas .ic { width: var(--ic-lin); height: var(--ic-lin); color: #eab308; margin-top: 0; }
-  .estrelas .ic.apagada { color: #cbd5e1; opacity: .65; }
+.estrelas {
+    display: inline-flex; align-items: center; gap: .18rem;
+    padding: .15rem .45rem; border-radius: 999px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+  }
+  .estrelas .ic {
+    width: calc(var(--ic-lin) * 1.15); height: calc(var(--ic-lin) * 1.15);
+    color: #f59e0b; margin-top: 0;
+    stroke: #b45309; stroke-width: 1.1px; stroke-linejoin: round;
+    filter: drop-shadow(0 1px 1.5px rgba(180, 83, 9, .38));
+  }
+  .estrelas .ic.apagada {
+    color: #e2e8f0;
+    stroke: #94a3b8; stroke-width: 1px;
+    filter: none; opacity: .75;
+  }
 
   /* lista com rolagem circular */
   .lista { flex: 1; min-height: 0; overflow: hidden; background: var(--fundo); }

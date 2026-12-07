@@ -79,6 +79,10 @@
   .lin .i-person { color: #0284c7; }
   .lin .i-route  { color: #0d9488; }
 
+  .estrelas { display: inline-flex; align-items: center; gap: .12rem; }
+  .estrelas .ic { width: var(--ic-lin); height: var(--ic-lin); color: #eab308; margin-top: 0; }
+  .estrelas .ic.apagada { color: #cbd5e1; opacity: .65; }
+
   /* lista com rolagem circular */
   .lista { flex: 1; min-height: 0; overflow: hidden; background: var(--fundo); }
   .rola { will-change: transform; }
@@ -336,6 +340,18 @@
     });
   }
 
+  function estrelasHtml(qtd, total) {
+    const n = Number(qtd) || 0;
+    const max = Number(total) || 5;
+    let html = '<span class="estrelas" aria-label="' + n + ' de ' + max + ' estrelas">';
+    for (let i = 0; i < max; i++) {
+      const apagada = i >= n;
+      html += '<svg class="ic i-star' + (apagada ? ' apagada' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONES.star + '"/></svg>';
+    }
+    html += '</span>';
+    return html;
+  }
+
   function cartao(it) {
     const src = it.foto ? fotos.get(it.foto) : '';
     const img = '<img class="foto" alt="" data-foto="' + esc(it.foto) + '"' + (src ? ' src="' + src + '"' : '') + '>';
@@ -343,6 +359,10 @@
     if (it.alerta) corpo += '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>';
     if (it.titulo) corpo += '<div class="tit">' + esc(it.titulo) + '</div>';
     (it.linhas || []).forEach(function (l) {
+      if (l.i === 'stars') {
+        corpo += '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
+        return;
+      }
       const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
       corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + texto + '</span></div>';
     });

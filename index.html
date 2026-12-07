@@ -119,8 +119,13 @@
     display: flex; align-items: center; gap: .4rem; color: #b45309; font-weight: 700;
     font-size: var(--f-alerta); line-height: 1.2;
   }
-  .lin { display: flex; align-items: flex-start; gap: .45rem; font-size: var(--f-texto); line-height: 1.3; color: #2b303a; }
-  .lin span { min-width: 0; overflow-wrap: anywhere; }
+.lin { display: flex; align-items: flex-start; gap: .45rem; font-size: var(--f-texto); line-height: 1.3; color: #2b303a; }
+  .lin > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .lin.veic-lin > span { display: flex; align-items: baseline; gap: .3rem; min-width: 0; overflow-wrap: normal; }
+  .lin .placa-veic { flex: none; font-weight: 700; color: var(--texto); white-space: nowrap; }
+  .lin .sep-veic { flex: none; color: var(--suave); }
+  .lin .modelo-veic { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lin .metragem-veic { flex: none; white-space: nowrap; color: var(--suave); font-size: .92em; }
   .lin b { color: var(--texto); }
 
   /* tela de bloqueio: aparece quando falta a chave ou ela é inválida */
@@ -365,6 +370,19 @@
     return html;
   }
 
+function formatarLinhaVeiculo(l) {
+    const placa = l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' : '';
+    const sep = (l.b && l.t) ? '<span class="sep-veic">·</span>' : '';
+    const m = String(l.t || '').match(/^(.*?)\s*(\([^)]+\))\s*$/);
+    if (m) {
+      return placa + sep +
+        '<span class="modelo-veic" title="' + esc(l.t) + '">' + esc(m[1].trim()) + '</span>' +
+        '<span class="metragem-veic">' + esc(m[2]) + '</span>';
+    }
+    const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
+    return '<span class="modelo-veic" title="' + esc(l.t || '') + '">' + texto + '</span>';
+  }
+
   function cartao(it) {
     const src = it.foto ? fotos.get(it.foto) : '';
     const img = '<img class="foto" alt="" data-foto="' + esc(it.foto) + '"' + (src ? ' src="' + src + '"' : '') + '>';
@@ -374,6 +392,10 @@
     (it.linhas || []).forEach(function (l) {
       if (l.i === 'stars') {
         corpo += '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
+        return;
+      }
+      if (l.i === 'truck' && l.b) {
+        corpo += '<div class="lin veic-lin">' + iconeLinha(l.i) + '<span>' + formatarLinhaVeiculo(l) + '</span></div>';
         return;
       }
       const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);

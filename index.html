@@ -129,6 +129,9 @@
   .lin > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .lin .placa-veic { font-weight: 700; color: var(--texto); white-space: nowrap; }
   .lin .metragem-veic { white-space: nowrap; color: var(--suave); }
+  .lin .placa-veic, .lin .modelo-linha { display: block; }
+  .lin .modelo-linha { margin-top: .1rem; }
+  .lin .nq { white-space: nowrap; font-weight: 500; }
   .lin b { color: var(--texto); }
 
   /* tela de bloqueio: aparece quando falta a chave ou ela é inválida */
@@ -440,6 +443,18 @@ function formatarLinhaVeiculo(l) {
     return placa + sep + esc(l.t || '');
   }
 
+  // modelo com a metragem sempre inteira: "Accelo 815 (6 Metros)" nunca quebra dentro do parêntese
+  function modeloHtml(t) {
+    const m = String(t || '').match(/^(.*?)\s*(\([^)]+\))\s*$/);
+    return m ? esc(m[1].trim()) + ' <span class="metragem-veic">' + esc(m[2]) + '</span>' : esc(t || '');
+  }
+  // "Saída prevista: Hoje às 08:28" -> "Saída: " + horário que não quebra no meio
+  function rotuloValorHtml(t) {
+    const m = String(t || '').match(/^([^:]+):\s*(.+)$/);
+    if (!m) return esc(t);
+    return esc(m[1].replace(/^Saída prevista$/, 'Saída')) + ': <span class="nq">' + esc(m[2]) + '</span>';
+  }
+
   function cartao(it, nova) {
     const src = it.foto ? fotos.get(it.foto) : '';
     const img = '<img class="foto" alt="" data-foto="' + esc(it.foto) + '"' + (src ? ' src="' + src + '"' : '') + '>';
@@ -451,8 +466,16 @@ function formatarLinhaVeiculo(l) {
         corpo += '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
         return;
       }
-      if (l.i === 'truck' && l.b) {
-        corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + formatarLinhaVeiculo(l) + '</span></div>';
+      if (l.i === 'truck') {
+        // placa em uma linha, modelo (com a metragem) na linha de baixo
+        const html = l.b
+          ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
+          : modeloHtml(l.t);
+        corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
+        return;
+      }
+      if (l.i === 'clock' || l.i === 'sync') {
+        corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
         return;
       }
       const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);

@@ -11,7 +11,7 @@
   :root {
     --fonte-base: clamp(12px, 0.95vw, 32px);
     --gap-colunas: .6rem;
-    --foto: 4.8rem;
+    --foto: 4.8rem; --foto-larg: 5.6rem;
     --f-cab: 1.4rem; --f-contador: 1.35rem; --f-titulo: 1.35rem; --f-texto: 1.05rem; --f-alerta: 1.15rem;
     --ic-cab: 1.9rem; --ic-lin: 1.25rem; --ic-alerta: 1.35rem;
     --gap-cards: .6rem; --pad-card: .65rem .8rem;
@@ -149,6 +149,14 @@
   #bloqueio small { font-size: 1rem; font-weight: 400; color: var(--suave); max-width: 40rem; }
   body.bloqueado #bloqueio { display: flex; }
 
+  /* layout 'foto-cheia': a foto preenche toda a altura do cartão, sem sobra branca embaixo dela */
+  .layout-foto-cheia .card, .layout-foto-cheia .card.rota { padding: 0; gap: 0; align-items: stretch; overflow: hidden; }
+  .layout-foto-cheia .card .foto {
+    width: var(--foto-larg); height: auto; min-height: calc(var(--foto) + 1rem); align-self: stretch;
+    border-radius: 0; border: 0; box-shadow: none;
+  }
+  .layout-foto-cheia .card .txt { padding: var(--pad-card); justify-content: center; }
+
   /* ===== animações (desligue com CFG.animacoes = false) ===== */
   @keyframes colEntra   { from { opacity: 0; transform: translateY(1.6rem); } to { opacity: 1; transform: none; } }
   @keyframes cardNovo   { 0% { opacity: 0; transform: translateX(-1.2rem) scale(.96); }
@@ -158,7 +166,6 @@
                           100% { box-shadow: 0 0 0 .7rem rgba(247,147,30,0), 0 1px 2px rgba(0,0,0,.05); border-color: var(--borda); } }
   @keyframes pulo       { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
   @keyframes batida     { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
-  @keyframes piscar     { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .2; } }
   @keyframes varre      { from { background-position: -30% 0; } to { background-position: 130% 0; } }
   @keyframes pulsoLogo  { 0%, 100% { box-shadow: 0 0 0 .12rem var(--barra-destaque), 0 0 0 rgba(247,147,30,0); }
                           50% { box-shadow: 0 0 0 .12rem var(--barra-destaque), 0 0 1.1rem rgba(247,147,30,.65); } }
@@ -167,7 +174,6 @@
   .card.nova { animation: cardNovo .8s cubic-bezier(.2,.7,.2,1) both, brilhoNovo 2.6s ease-out both; }
   .cab .n.pulo { animation: pulo .6s ease-out; }
   .alerta .ic { animation: batida 1.6s ease-in-out infinite; }
-  #hora .dp { font-style: normal; animation: piscar 1s step-end infinite; }
   #barra::after {
     content: ''; position: absolute; left: 0; right: 0; bottom: -.2rem; height: .2rem; pointer-events: none;
     background: linear-gradient(90deg, transparent 0, rgba(255, 238, 190, .95) 50%, transparent 100%) no-repeat;
@@ -208,12 +214,14 @@
       fusoHorario: ''
     },
     cacheFotosDias: 7,
+    layoutCartao: 'foto-cheia',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
     animacoes: true,      // false = desliga todas as animações
 
     tamanhos: {
       fonteBase: 'clamp(12px, 0.95vw, 32px)',
       gapColunas: 0.6,
       fotoCard: 4.8,
+      fotoLargura: 5.6,      // largura da foto no layout 'foto-cheia'
       fonteCabecalho: 1.4,
       fonteContador: 1.35,
       fonteTitulo: 1.35,
@@ -258,7 +266,7 @@
 
   (function aplicarTamanhos() {
     const VARS = {
-      fonteBase: '--fonte-base', gapColunas: '--gap-colunas', fotoCard: '--foto',
+      fonteBase: '--fonte-base', gapColunas: '--gap-colunas', fotoCard: '--foto', fotoLargura: '--foto-larg',
       fonteCabecalho: '--f-cab', fonteContador: '--f-contador', fonteTitulo: '--f-titulo',
       fonteTexto: '--f-texto', fonteAlerta: '--f-alerta',
       iconeCabecalho: '--ic-cab', iconeLinha: '--ic-lin', iconeAlerta: '--ic-alerta',
@@ -293,6 +301,7 @@
     const B = CFG.barra || {};
     if (B.mostrar === false) document.body.classList.add('sem-barra');
     if (CFG.animacoes === false) document.body.classList.add('sem-anim');
+    document.body.classList.add('layout-' + (CFG.layoutCartao || 'foto-cheia'));
     const st = document.documentElement.style;
     if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
     if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);
@@ -315,7 +324,7 @@
       fData = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
     }
     const eH = document.getElementById('hora'), eD = document.getElementById('data');
-    function tick() { const d = new Date(); eH.innerHTML = fHora.format(d).replace(/:/g, '<i class="dp">:</i>'); eD.textContent = fData.format(d); }
+    function tick() { const d = new Date(); eH.textContent = fHora.format(d); eD.textContent = fData.format(d); }
     tick(); setInterval(tick, 1000);
   })();
 
@@ -471,7 +480,9 @@ function formatarLinhaVeiculo(l) {
       return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
     }
     if (l.i === 'clock' || l.i === 'sync') return '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
-    const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
+    const texto = l.i === 'person'
+      ? esc(l.b) + (l.b && l.t ? ' · ' : '') + esc(l.t)
+      : (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
     return '<div class="lin">' + iconeLinha(l.i) + '<span>' + texto + '</span></div>';
   }
 
@@ -487,7 +498,7 @@ function formatarLinhaVeiculo(l) {
     const nova_ = nova ? ' nova' : '';
 
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
-    if (detalhes.length) {
+    if (detalhes.length && CFG.layoutCartao === 'duplo') {
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
       return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
              '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';

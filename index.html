@@ -214,7 +214,7 @@
       fusoHorario: ''
     },
     cacheFotosDias: 7,
-    layoutCartao: 'foto-cheia',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
+    layoutCartao: 'lado',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
     animacoes: true,      // false = desliga todas as animações
 
     tamanhos: {
@@ -301,7 +301,7 @@
     const B = CFG.barra || {};
     if (B.mostrar === false) document.body.classList.add('sem-barra');
     if (CFG.animacoes === false) document.body.classList.add('sem-anim');
-    document.body.classList.add('layout-' + (CFG.layoutCartao || 'lado'));
+    document.body.classList.add('layout-' + (CFG.layoutCartao || 'foto-cheia'));
     const st = document.documentElement.style;
     if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
     if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);

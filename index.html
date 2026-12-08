@@ -498,7 +498,7 @@ function formatarLinhaVeiculo(l) {
     const nova_ = nova ? ' nova' : '';
 
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
-    if (detalhes.length && CFG.layoutCartao === 'duplo') {
+    if (detalhes.length && CFG.layoutCartao === 'lado') {
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
       return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
              '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';

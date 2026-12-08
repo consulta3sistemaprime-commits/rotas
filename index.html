@@ -747,6 +747,26 @@ function formatarLinhaVeiculo(l) {
 
   carregarCacheFotos().then(atualizar);
   requestAnimationFrame(quadro);
+
+    /* ---------- auto-atualização do próprio painel ----------
+     De tempos em tempos confere se o index.html publicado mudou. Se mudou, recarrega a página sozinha. */
+  (function autoAtualizar() {
+    const MIN = 10;                       // confere a cada quantos minutos (0 = desliga)
+    if (!MIN || location.protocol === 'file:') return;
+    let base = null;
+    function ler() {
+      return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : null; });
+    }
+    ler().then(function (t) { base = t; }).catch(function () {});
+    setInterval(function () {
+      ler().then(function (t) {
+        if (!t) return;
+        if (!base) { base = t; return; }
+        if (t !== base) location.reload();
+      }).catch(function () {});
+    }, MIN * 60000);
+  })();
 </script>
 </body>
 </html>

@@ -301,7 +301,7 @@
     const B = CFG.barra || {};
     if (B.mostrar === false) document.body.classList.add('sem-barra');
     if (CFG.animacoes === false) document.body.classList.add('sem-anim');
-    document.body.classList.add('layout-' + (CFG.layoutCartao || 'foto-cheia'));
+    document.body.classList.add('layout-' + (CFG.layoutCartao || 'lado'));
     const st = document.documentElement.style;
     if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
     if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);
@@ -498,7 +498,7 @@ function formatarLinhaVeiculo(l) {
     const nova_ = nova ? ' nova' : '';
 
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
-    if (detalhes.length && CFG.layoutCartao === 'lado') {
+    if (detalhes.length && CFG.layoutCartao === 'duplo') {
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
       return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
              '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';

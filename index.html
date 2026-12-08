@@ -115,6 +115,12 @@
     box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
   }
   .card.rota { align-items: flex-start; }
+  .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
+  .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
+  .card.duplo .detalhes {
+    display: flex; flex-direction: column; gap: .3rem; margin-top: .6rem; padding-top: .6rem;
+    border-top: 1px solid var(--borda);
+  }
   .foto {
     flex: none; width: var(--foto); height: var(--foto); border-radius: 50%; object-fit: cover;
     background: #e3e6ea; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda);
@@ -455,34 +461,40 @@ function formatarLinhaVeiculo(l) {
     return esc(m[1].replace(/^Saída prevista$/, 'Saída')) + ': <span class="nq">' + esc(m[2]) + '</span>';
   }
 
+  function linhaHtml(l) {
+    if (l.i === 'stars') return '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
+    if (l.i === 'truck') {
+      // placa em uma linha, modelo (com a metragem) na linha de baixo
+      const html = l.b
+        ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
+        : modeloHtml(l.t);
+      return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
+    }
+    if (l.i === 'clock' || l.i === 'sync') return '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
+    const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
+    return '<div class="lin">' + iconeLinha(l.i) + '<span>' + texto + '</span></div>';
+  }
+
   function cartao(it, nova) {
     const src = it.foto ? fotos.get(it.foto) : '';
     const img = '<img class="foto" alt="" data-foto="' + esc(it.foto) + '"' + (src ? ' src="' + src + '"' : '') + '>';
-    let corpo = '';
-    if (it.alerta) corpo += '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>';
-    if (it.titulo) corpo += '<div class="tit">' + esc(it.titulo) + '</div>';
-    (it.linhas || []).forEach(function (l) {
-      if (l.i === 'stars') {
-        corpo += '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
-        return;
-      }
-      if (l.i === 'truck') {
-        // placa em uma linha, modelo (com a metragem) na linha de baixo
-        const html = l.b
-          ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
-          : modeloHtml(l.t);
-        corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
-        return;
-      }
-      if (l.i === 'clock' || l.i === 'sync') {
-        corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
-        return;
-      }
-      const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
-      corpo += '<div class="lin">' + iconeLinha(l.i) + '<span>' + texto + '</span></div>';
-    });
-    const rota = it.linhas && it.linhas.length > 1;
-    return '<div class="card' + (rota ? ' rota' : '') + (nova ? ' nova' : '') + '">' + img + '<div class="txt">' + corpo + '</div></div>';
+    let cabeca = '';
+    if (it.alerta) cabeca += '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>';
+    if (it.titulo) cabeca += '<div class="tit">' + esc(it.titulo) + '</div>';
+    const linhas = it.linhas || [];
+    const DETALHE = ['clock', 'sync', 'pin', 'person', 'route'];
+    const detalhes = linhas.filter(function (l) { return DETALHE.indexOf(l.i) >= 0; });
+    const nova_ = nova ? ' nova' : '';
+
+    // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
+    if (detalhes.length) {
+      const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
+      return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
+             '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';
+    }
+    // cartão simples (veículo ou motorista disponível)
+    const rota = linhas.length > 1;
+    return '<div class="card' + (rota ? ' rota' : '') + nova_ + '">' + img + '<div class="txt">' + cabeca + linhas.map(linhaHtml).join('') + '</div></div>';
   }
 
   const vistos = {};   // cartões já mostrados em cada coluna (para animar só os que acabaram de chegar)

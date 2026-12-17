@@ -16,7 +16,7 @@
     --ic-cab: 1.9rem; --ic-lin: 1.25rem; --ic-alerta: 1.35rem;
     --gap-cards: .6rem; --pad-card: .65rem .8rem;
     --espaco-loop: 14rem;
-    --h-barra: 5.4rem; --logo: 3.9rem; --f-barra: 1.9rem; --f-hora: 3rem; --f-data: 1.05rem;
+    --h-barra: 5.4rem; --logo: 3.9rem; --ico-tela: 3.4rem; --f-barra: 1.9rem; --f-hora: 3rem; --f-data: 1.05rem;
     --barra-fundo: #4a2c10; --barra-fundo2: #1f1209; --barra-texto: #fff; --barra-data: #f7b733; --barra-destaque: #f7931e;
 
     --fundo: #f1f3f6; --card: #fff; --borda: #dde1e7;
@@ -42,12 +42,30 @@
     box-shadow: 0 0 0 .12rem var(--barra-destaque);
   }
   #barra .logo[hidden] { display: none; }
+  #barra .ico-tela { flex: none; width: var(--ico-tela); height: var(--ico-tela); display: flex; align-items: center; justify-content: center; }
+  #barra .ico-tela[hidden] { display: none; }
+  #barra .ico-tela img { width: 100%; height: 100%; object-fit: contain; }
+  #barra .ico-tela svg { width: 100%; height: 100%; fill: var(--barra-destaque); }
+  #barra .centro { flex: 1; display: flex; justify-content: center; align-items: center; gap: .9rem; padding: 0 1rem; }
+  #barra .centro[hidden] { display: none; }
+  #barra .ponto { position: relative; width: 3.2rem; height: .75rem; border: 0; padding: 0; border-radius: 1rem; cursor: pointer;
+    background: rgba(255, 255, 255, .28); overflow: hidden; transition: background .3s, transform .3s; }
+  #barra .ponto:hover { background: rgba(255, 255, 255, .5); transform: scaleY(1.25); }
+  #barra .ponto.ativo { background: rgba(255, 255, 255, .22); }
+  #barra .ponto i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: var(--barra-destaque); border-radius: 1rem; transform: scaleX(0); transform-origin: left; }
+  #barra .ponto.ativo i { transform: scaleX(1); animation: progRot var(--rot, 30s) linear; }
+  body.sem-anim #barra .ponto.ativo i { animation: none !important; }
+  @keyframes progRot { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  #barra .selo-teste { flex: none; background: #d9534f; color: #fff; font-weight: 800; font-size: .9rem; letter-spacing: .12em; padding: .25rem .6rem; border-radius: .4rem; }
   #barra .titulo { font-size: var(--f-barra); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #barra .titulo:empty { display: none; }
   #barra .dir { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
   #barra .hora { font-size: var(--f-hora); font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
   #barra .data { font-size: var(--f-data); font-weight: 700; color: var(--barra-data); }
   #barra .data::first-letter { text-transform: uppercase; }
+  #grade.troca { animation: trocaTela .6s ease-out; }
+  @keyframes trocaTela { from { opacity: 0; transform: translateY(.8rem); } to { opacity: 1; transform: none; } }
+  body.sem-anim #grade.troca { animation: none !important; }
   #grade {
     flex: 1; min-height: 0; display: grid; gap: var(--gap-colunas); padding: var(--gap-colunas);
     grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -188,22 +206,35 @@
 </head>
 <body>
 <div id="barra">
-  <div class="esq"><img class="logo" id="logo" alt="" hidden><span class="titulo" id="tituloBarra"></span></div>
+  <div class="esq"><img class="logo" id="logo" alt="" hidden><span class="ico-tela" id="icoTela" hidden></span><span class="titulo" id="tituloBarra"></span><span class="selo-teste" id="seloTeste" hidden>TESTE</span></div>
+  <div class="centro" id="pontos"></div>
   <div class="dir"><span class="hora" id="hora"></span><span class="data" id="data"></span></div>
 </div>
 <div id="grade"></div>
 <div id="rodape">Carregando…</div>
-<div id="bloqueio"><div>Acesso negado</div></div>
+<div id="bloqueio"><div>Acesso negado</div><small>Chave de acesso ausente ou inválida. Abra o painel com <b>#chave=SUA_CHAVE</b> no final do endereço.</small></div>
 
 <script>
   const CFG = {
-    apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
+    // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
+    apiUrl: 'COLE_AQUI_A_URL_DA_IMPLANTACAO_TESTES',
+    modoTeste: true,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
+    rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
+    // As telas que giram, na ordem. 'id' tem que bater com o id que o Code.gs devolve (CFG.TELAS).
+    //  titulo        = título mostrado na barra
+    //  icone         = link (PNG/SVG/Drive thumbnail) do ícone que aparece ao lado do título; vazio = usa o embutido
+    //  iconeEmbutido = 'truck' | 'campaign' | 'box' | 'user' | 'pin' ... ; '' = sem ícone
+    //  nome          = rótulo do pontinho (dica ao passar o mouse)
+    telas: [
+      { id: 'logistica',  titulo: 'Rotas CDM',             nome: 'Logística',  icone: '', iconeEmbutido: 'truck' },
+      { id: 'divulgacao', titulo: 'Rotas de divulgação',   nome: 'Divulgação', icone: '', iconeEmbutido: 'campaign' }
+    ],
     atualizarMs: 30000,
     chave: '',
     velocidade: 1.6,
     barra: {
       mostrar: true,
-      titulo: 'Rotas Macavi',
+      titulo: '',   // (o título agora vem de CFG.telas; este só é usado se a tela não tiver título)
       logo: 'https://drive.google.com/thumbnail?id=19rIhrDYv1THdzEwkCL295NnbTzZz1fcz&sz=w600',
       corFundo: '#4a2c10',
       corFundo2: '#1f1209',
@@ -237,6 +268,7 @@
       fonteTituloBarra: 1.9,
       fonteHora: 3,
       fonteData: 1.05,
+      iconeTela: 3.4,
       espacoLoop: 14
     },
 
@@ -271,7 +303,7 @@
       fonteTexto: '--f-texto', fonteAlerta: '--f-alerta',
       iconeCabecalho: '--ic-cab', iconeLinha: '--ic-lin', iconeAlerta: '--ic-alerta',
       gapCards: '--gap-cards', paddingCard: '--pad-card', espacoLoop: '--espaco-loop',
-      alturaBarra: '--h-barra', alturaLogo: '--logo', fonteTituloBarra: '--f-barra', fonteHora: '--f-hora', fonteData: '--f-data'
+      alturaBarra: '--h-barra', alturaLogo: '--logo', fonteTituloBarra: '--f-barra', fonteHora: '--f-hora', fonteData: '--f-data', iconeTela: '--ico-tela'
     };
     const t = CFG.tamanhos || {};
     Object.keys(VARS).forEach(function (k) {
@@ -294,6 +326,7 @@
     star:   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
     person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
     route:  'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
+    campaign: 'M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z',
     warn:   'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'
   };
 
@@ -301,7 +334,7 @@
     const B = CFG.barra || {};
     if (B.mostrar === false) document.body.classList.add('sem-barra');
     if (CFG.animacoes === false) document.body.classList.add('sem-anim');
-    document.body.classList.add('layout-' + (CFG.layoutCartao || 'foto-cheia'));
+    document.body.classList.add('layout-' + (CFG.layoutCartao || 'lado'));
     const st = document.documentElement.style;
     if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
     if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);
@@ -309,6 +342,7 @@
     if (B.corData) st.setProperty('--barra-data', B.corData);
     if (B.corDestaque) st.setProperty('--barra-destaque', B.corDestaque);
     document.getElementById('tituloBarra').textContent = B.titulo || '';
+    if (CFG.modoTeste) { document.getElementById('seloTeste').hidden = false; document.title = 'TESTE - ' + document.title; }
     if (B.logo) {
       const l = document.getElementById('logo');
       l.src = B.logo; l.hidden = false;
@@ -511,10 +545,98 @@ function formatarLinhaVeiculo(l) {
   const vistos = {};   // cartões já mostrados em cada coluna (para animar só os que acabaram de chegar)
   function chaveItem(it) { return (it.foto || '') + '|' + (it.titulo || '') + '|' + (it.alerta || ''); }
 
-  function render(d) {
+  let dados = null;     // última resposta da API, já normalizada: { telas: [{id, colunas}] }
+  let telaIdx = 0;
+  let timerRot = null;
+
+  function normalizar(d) {
+    if (d && Array.isArray(d.telas) && d.telas.length) return d;
+    // resposta no formato antigo (sem telas): uma tela só
+    const t0 = (CFG.telas && CFG.telas[0] && CFG.telas[0].id) || 'unica';
+    return { hora: d && d.hora, telas: [{ id: t0, colunas: (d && d.colunas) || [] }] };
+  }
+  function cfgTela(id) {
+    return (CFG.telas || []).filter(function (t) { return t.id === id; })[0] || { id: id, titulo: '' };
+  }
+
+  function desenharCabecalho(tela) {
+    const c = cfgTela(tela.id);
+    document.getElementById('tituloBarra').textContent = c.titulo || (CFG.barra && CFG.barra.titulo) || '';
+    const eI = document.getElementById('icoTela');
+    eI.innerHTML = '';
+    if (c.icone) {
+      const im = document.createElement('img');
+      im.alt = ''; im.src = c.icone;
+      im.onerror = function () { eI.hidden = true; };
+      eI.appendChild(im); eI.hidden = false;
+    } else if (c.iconeEmbutido && ICONES[c.iconeEmbutido]) {
+      eI.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONES[c.iconeEmbutido] + '"/></svg>';
+      eI.hidden = false;
+    } else {
+      eI.hidden = true;
+    }
+  }
+
+  function desenharPontos() {
+    const box = document.getElementById('pontos');
+    const n = dados ? dados.telas.length : 0;
+    box.hidden = n < 2;
+    if (n < 2) { box.innerHTML = ''; return; }
+    if (box.children.length !== n) {
+      box.innerHTML = '';
+      dados.telas.forEach(function (t, i) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'ponto';
+        b.title = cfgTela(t.id).nome || cfgTela(t.id).titulo || t.id;
+        b.setAttribute('aria-label', b.title);
+        b.innerHTML = '<i></i>';
+        b.onclick = function () { irParaTela(i); };
+        box.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(box.children, function (b, i) {
+      const ativo = i === telaIdx;
+      if (ativo && !b.classList.contains('ativo')) {
+        // reinicia a barrinha de progresso
+        b.classList.remove('ativo'); void b.offsetWidth;
+      }
+      b.classList.toggle('ativo', ativo);
+    });
+  }
+
+  function agendarRotacao() {
+    clearTimeout(timerRot);
+    const seg = Number(CFG.rotacaoSegundos) || 0;
+    document.documentElement.style.setProperty('--rot', seg + 's');
+    if (seg <= 0 || !dados || dados.telas.length < 2) return;
+    timerRot = setTimeout(function () { irParaTela(telaIdx + 1); }, seg * 1000);
+  }
+
+  function irParaTela(i) {
+    if (!dados) return;
+    const n = dados.telas.length;
+    telaIdx = ((i % n) + n) % n;
     const grade = document.getElementById('grade');
-    grade.style.gridTemplateColumns = 'repeat(' + d.colunas.length + ', minmax(0, 1fr))';
-    d.colunas.forEach(function (c) {
+    grade.innerHTML = '';
+    Object.keys(sinal).forEach(function (k) { delete sinal[k]; });
+    Object.keys(estado).forEach(function (k) { delete estado[k]; });
+    const id = dados.telas[telaIdx].id;
+    Object.keys(vistos).forEach(function (k) { if (k.indexOf(id + ':') === 0) delete vistos[k]; });
+    grade.classList.remove('troca'); void grade.offsetWidth; grade.classList.add('troca');
+    render();
+    agendarRotacao();
+  }
+
+  function render() {
+    if (!dados) return;
+    if (telaIdx >= dados.telas.length) telaIdx = 0;
+    const tela = dados.telas[telaIdx];
+    desenharCabecalho(tela);
+    desenharPontos();
+    const grade = document.getElementById('grade');
+    grade.style.gridTemplateColumns = 'repeat(' + tela.colunas.length + ', minmax(0, 1fr))';
+    tela.colunas.forEach(function (c) {
+      const vk = tela.id + ':' + c.id;
       let col = document.getElementById('c-' + c.id);
       if (!col) {
         col = document.createElement('div');
@@ -536,16 +658,23 @@ function formatarLinhaVeiculo(l) {
       const sig = JSON.stringify(c.itens);
       if (sinal[c.id] !== sig) {
         sinal[c.id] = sig;
-        const antes = vistos[c.id];
+        const antes = vistos[vk];
         col.querySelector('.rola').innerHTML = c.itens.length
           ? '<div class="set">' + c.itens.map(function (it) { return cartao(it, antes && !antes.has(chaveItem(it))); }).join('') + '<div class="espaco"></div></div>'
           : '<div class="vazio">Nenhum item</div>';
-        vistos[c.id] = new Set(c.itens.map(chaveItem));
+        vistos[vk] = new Set(c.itens.map(chaveItem));
         setTimeout(function () {
           col.querySelectorAll('.card.nova').forEach(function (x) { x.classList.remove('nova'); });
         }, 3000);
       }
     });
+  }
+
+  function receber(d) {
+    const primeira = !dados;
+    dados = normalizar(d);
+    render();
+    if (primeira) agendarRotacao();
   }
 
   const DB_NOME = 'painel_fotos';
@@ -606,12 +735,14 @@ function formatarLinhaVeiculo(l) {
 
   function pedirFotos(d) {
     const faltam = [];
-    d.colunas.forEach(function (c) {
-      c.itens.forEach(function (it) {
-        if (it.foto && !fotos.has(it.foto) && !pedidas.has(it.foto)) {
-          pedidas.add(it.foto);
-          faltam.push(it.foto);
-        }
+    normalizar(d).telas.forEach(function (t) {
+      t.colunas.forEach(function (c) {
+        c.itens.forEach(function (it) {
+          if (it.foto && !fotos.has(it.foto) && !pedidas.has(it.foto)) {
+            pedidas.add(it.foto);
+            faltam.push(it.foto);
+          }
+        });
       });
     });
     const lotes = [];
@@ -647,6 +778,10 @@ function formatarLinhaVeiculo(l) {
       const k = (window.prompt('Digite a chave de acesso do painel:') || '').trim();
       if (k) { chave = k; gravarArmaz(k); }
     }
+    if (!/^https:\/\//.test(CFG.apiUrl || '')) {
+      rodape('Configure CFG.apiUrl com a URL da implantação');
+      return agendar();
+    }
     if (!chave) {
       bloquear(true);
       rodape('Sem chave de acesso');
@@ -655,7 +790,7 @@ function formatarLinhaVeiculo(l) {
     chamarApi()
       .then(function (d) {
         bloquear(false);
-        render(d);
+        receber(d);
         pedirFotos(d);
         rodape('Atualizado às ' + horaAgora());
       })
@@ -747,24 +882,16 @@ function formatarLinhaVeiculo(l) {
 
   carregarCacheFotos().then(atualizar);
   requestAnimationFrame(quadro);
-
-    /* ---------- auto-atualização do próprio painel ----------
-     De tempos em tempos confere se o index.html publicado mudou. Se mudou, recarrega a página sozinha. */
+  // atualização automática: a cada 10 min confere se o HTML mudou no servidor e recarrega
   (function autoAtualizar() {
-    const MIN = 10;                       // confere a cada quantos minutos (0 = desliga)
-    if (!MIN || location.protocol === 'file:') return;
+    const MIN = 10;
     let base = null;
     function ler() {
-      return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.ok ? r.text() : null; });
+      return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : null; });
     }
     ler().then(function (t) { base = t; }).catch(function () {});
     setInterval(function () {
-      ler().then(function (t) {
-        if (!t) return;
-        if (!base) { base = t; return; }
-        if (t !== base) location.reload();
-      }).catch(function () {});
+      ler().then(function (t) { if (t && base && t !== base) location.reload(); }).catch(function () {});
     }, MIN * 60000);
   })();
 </script>

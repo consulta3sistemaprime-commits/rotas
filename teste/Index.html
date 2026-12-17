@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Painel de Rotas</title>
+<style>
+  /* Valores padrão. Para ajustar, mexa em CFG.tamanhos no começo do script (ele sobrescreve estes). */
+  :root {
+    --fonte-base: clamp(12px, 0.95vw, 32px);
+    --gap-colunas: .6rem;
+    --foto: 4.8rem; --foto-larg: 5.6rem;
+    --f-cab: 1.4rem; --f-contador: 1.35rem; --f-titulo: 1.35rem; --f-texto: 1.05rem; --f-alerta: 1.15rem;
+    --ic-cab: 1.9rem; --ic-lin: 1.25rem; --ic-alerta: 1.35rem;
+    --gap-cards: .6rem; --pad-card: .65rem .8rem;
+    --espaco-loop: 14rem;
+    --h-barra: 5.4rem; --logo: 3.9rem; --f-barra: 1.9rem; --f-hora: 3rem; --f-data: 1.05rem;
+    --barra-fundo: #4a2c10; --barra-fundo2: #1f1209; --barra-texto: #fff; --barra-data: #f7b733; --barra-destaque: #f7931e;
+
+    --fundo: #f1f3f6; --card: #fff; --borda: #dde1e7;
+    --texto: #1c1c1c; --suave: #5b6472;
+  }
+  * { box-sizing: border-box; }
+  html { font-size: var(--fonte-base); }
+  body {
+    margin: 0; height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    background: var(--fundo); color: var(--texto); font-family: Roboto, Arial, sans-serif;
+  }
+  /* barra de título */
+  #barra {
+    flex: none; height: var(--h-barra); display: flex; align-items: center; justify-content: space-between;
+    gap: 1.2rem; padding: 0 1rem;
+    background: linear-gradient(180deg, var(--barra-fundo) 0%, var(--barra-fundo2) 100%); color: var(--barra-texto);
+    border-bottom: .2rem solid var(--barra-destaque); position: relative; z-index: 2;
+  }
+  body.sem-barra #barra { display: none; }
+  #barra .esq { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+  #barra .logo {
+    height: var(--logo); width: auto; max-width: 14rem; object-fit: contain; border-radius: .4rem;
+    box-shadow: 0 0 0 .12rem var(--barra-destaque);
+  }
+  #barra .logo[hidden] { display: none; }
+  #barra .titulo { font-size: var(--f-barra); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #barra .titulo:empty { display: none; }
+  #barra .dir { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+  #barra .hora { font-size: var(--f-hora); font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; text-shadow: 0 2px 4px rgba(0, 0, 0, .5); }
+  #barra .data { font-size: var(--f-data); font-weight: 700; color: var(--barra-data); }
+  #barra .data::first-letter { text-transform: uppercase; }
+  #grade {
+    flex: 1; min-height: 0; display: grid; gap: var(--gap-colunas); padding: var(--gap-colunas);
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .col {
+    display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
+    background: var(--card); border: 1px solid var(--borda); border-radius: .6rem;
+  }
+
+  /* cabeçalho da coluna */
+  .cab {
+    flex: none; display: flex; justify-content: space-between; align-items: center; gap: .5rem;
+    padding: .7rem .9rem; border-bottom: 1px solid var(--borda); border-top: .3rem solid var(--cor, #999);
+    min-height: calc(var(--f-cab) * 2.3 + 1.7rem);
+  }
+  .cab .t { display: flex; align-items: center; gap: .55rem; min-width: 0; font-size: var(--f-cab); font-weight: 700; letter-spacing: .01em; }
+  .cab .tt { min-width: 0; line-height: 1.15; overflow-wrap: anywhere; }
+  .cab .hic { flex: none; display: flex; }
+  .cab .n {
+    flex: none; min-width: 2.2rem; text-align: center; padding: .05rem .6rem; border-radius: 1rem;
+    background: var(--cor, #999); color: #fff; font-weight: 700; font-size: var(--f-contador);
+  }
+
+  /* ícones: servem tanto para SVG embutido quanto para <img> de PNG */
+  .ic { flex: none; display: block; object-fit: contain; }
+  svg.ic { fill: currentColor; }
+  .cab .ic { width: var(--ic-cab); height: var(--ic-cab); color: var(--cor, #999); }
+  .lin .ic { width: var(--ic-lin); height: var(--ic-lin); margin-top: .08rem; }
+  .alerta .ic { width: var(--ic-alerta); height: var(--ic-alerta); color: #f59e0b; }
+  .lin .i-truck  { color: #475569; }
+  .lin .i-clock  { color: #3b82f6; }
+  .lin .i-sync   { color: #7c5cbf; }
+  .lin .i-pin    { color: #ef4444; }
+  .lin .i-star   { color: #eab308; }
+  .lin .i-person { color: #0284c7; }
+  .lin .i-route  { color: #0d9488; }
+
+.estrelas {
+    display: inline-flex; align-items: center; gap: .18rem;
+    padding: .15rem .45rem; border-radius: 999px;
+    background: #f8fafc; border: 1px solid #e2e8f0;
+  }
+  .estrelas .ic {
+    width: calc(var(--ic-lin) * 1.15); height: calc(var(--ic-lin) * 1.15);
+    color: #f59e0b; margin-top: 0;
+    stroke: #b45309; stroke-width: 1.1px; stroke-linejoin: round;
+    filter: drop-shadow(0 1px 1.5px rgba(180, 83, 9, .38));
+  }
+  .estrelas .ic.apagada {
+    color: #e2e8f0;
+    stroke: #94a3b8; stroke-width: 1px;
+    filter: none; opacity: .75;
+  }
+
+  /* lista com rolagem circular */
+  .lista { flex: 1; min-height: 0; overflow: hidden; background: var(--fundo); }
+  .rola { will-change: transform; }
+  .set { display: flex; flex-direction: column; gap: var(--gap-cards); padding: var(--gap-cards) var(--gap-cards) 0; }
+  .espaco { flex: none; height: var(--espaco-loop); }
+
+  /* cartão: foto à esquerda, informações uma abaixo da outra */
+  .card {
+    display: flex; align-items: center; gap: .8rem; padding: var(--pad-card);
+    background: #fff; border: 1px solid var(--borda); border-radius: .55rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .05);
+  }
+  .card.rota { align-items: flex-start; }
+  .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
+  .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
+  .card.duplo .detalhes {
+    display: flex; flex-direction: column; gap: .3rem; margin-top: .6rem; padding-top: .6rem;
+    border-top: 1px solid var(--borda);
+  }
+  .foto {
+    flex: none; width: var(--foto); height: var(--foto); border-radius: 50%; object-fit: cover;
+    background: #e3e6ea; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--borda);
+  }
+  .txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .25rem; }
+  .tit { font-weight: 700; font-size: var(--f-titulo); line-height: 1.2; overflow-wrap: anywhere; }
+  .alerta {
+    display: flex; align-items: center; gap: .4rem; color: #b45309; font-weight: 700;
+    font-size: var(--f-alerta); line-height: 1.2;
+  }
+.lin { display: flex; align-items: flex-start; gap: .45rem; font-size: var(--f-texto); line-height: 1.3; color: #2b303a; }
+  .lin > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .lin .placa-veic { font-weight: 700; color: var(--texto); white-space: nowrap; }
+  .lin .metragem-veic { white-space: nowrap; color: var(--suave); }
+  .lin .placa-veic, .lin .modelo-linha { display: block; }
+  .lin .modelo-linha { margin-top: .1rem; }
+  .lin .nq { white-space: nowrap; font-weight: 500; }
+  .lin b { color: var(--texto); }
+
+  /* tela de bloqueio: aparece quando falta a chave ou ela é inválida */
+  #bloqueio {
+    display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column;
+    align-items: center; justify-content: center; gap: .6rem; text-align: center; padding: 2rem;
+    background: rgba(241, 243, 246, .97); font-size: 2rem; font-weight: 700;
+  }
+  #bloqueio small { font-size: 1rem; font-weight: 400; color: var(--suave); max-width: 40rem; }
+  body.bloqueado #bloqueio { display: flex; }
+
+  /* layout 'foto-cheia': a foto preenche toda a altura do cartão, sem sobra branca embaixo dela */
+  .layout-foto-cheia .card, .layout-foto-cheia .card.rota { padding: 0; gap: 0; align-items: stretch; overflow: hidden; }
+  .layout-foto-cheia .card .foto {
+    width: var(--foto-larg); height: auto; min-height: calc(var(--foto) + 1rem); align-self: stretch;
+    border-radius: 0; border: 0; box-shadow: none;
+  }
+  .layout-foto-cheia .card .txt { padding: var(--pad-card); justify-content: center; }
+
+  /* ===== animações (desligue com CFG.animacoes = false) ===== */
+  @keyframes colEntra   { from { opacity: 0; transform: translateY(1.6rem); } to { opacity: 1; transform: none; } }
+  @keyframes cardNovo   { 0% { opacity: 0; transform: translateX(-1.2rem) scale(.96); }
+                          60% { opacity: 1; transform: translateX(.2rem) scale(1.01); }
+                          100% { opacity: 1; transform: none; } }
+  @keyframes brilhoNovo { 0% { box-shadow: 0 0 0 0 rgba(247,147,30,.9), 0 1px 2px rgba(0,0,0,.05); border-color: var(--barra-destaque); }
+                          100% { box-shadow: 0 0 0 .7rem rgba(247,147,30,0), 0 1px 2px rgba(0,0,0,.05); border-color: var(--borda); } }
+  @keyframes pulo       { 0% { transform: scale(1); } 35% { transform: scale(1.35); } 100% { transform: scale(1); } }
+  @keyframes batida     { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.22); } }
+  @keyframes varre      { from { background-position: -30% 0; } to { background-position: 130% 0; } }
+  @keyframes pulsoLogo  { 0%, 100% { box-shadow: 0 0 0 .12rem var(--barra-destaque), 0 0 0 rgba(247,147,30,0); }
+                          50% { box-shadow: 0 0 0 .12rem var(--barra-destaque), 0 0 1.1rem rgba(247,147,30,.65); } }
+
+  .col { animation: colEntra .8s cubic-bezier(.2,.7,.2,1) both; animation-delay: calc(var(--i, 0) * 110ms); }
+  .card.nova { animation: cardNovo .8s cubic-bezier(.2,.7,.2,1) both, brilhoNovo 2.6s ease-out both; }
+  .cab .n.pulo { animation: pulo .6s ease-out; }
+  .alerta .ic { animation: batida 1.6s ease-in-out infinite; }
+  #barra::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: -.2rem; height: .2rem; pointer-events: none;
+    background: linear-gradient(90deg, transparent 0, rgba(255, 238, 190, .95) 50%, transparent 100%) no-repeat;
+    background-size: 28% 100%; animation: varre 5s linear infinite;
+  }
+  #barra .logo { animation: pulsoLogo 4s ease-in-out infinite; }
+  body.sem-anim *, body.sem-anim *::after { animation: none !important; }
+
+  .vazio { text-align: center; color: var(--suave); padding: 2rem 0; font-size: 1rem; }
+  #rodape { flex: none; text-align: right; font-size: .75rem; color: var(--suave); padding: 0 .9rem .3rem; }
+</style>
+</head>
+<body>
+<div id="barra">
+  <div class="esq"><img class="logo" id="logo" alt="" hidden><span class="titulo" id="tituloBarra"></span></div>
+  <div class="dir"><span class="hora" id="hora"></span><span class="data" id="data"></span></div>
+</div>
+<div id="grade"></div>
+<div id="rodape">Carregando…</div>
+<div id="bloqueio"><div>Acesso negado</div></div>
+
+<script>
+  const CFG = {
+    apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
+    atualizarMs: 30000,
+    chave: '',
+    velocidade: 1.6,
+    barra: {
+      mostrar: true,
+      titulo: 'Rotas Macavi',
+      logo: 'https://drive.google.com/thumbnail?id=19rIhrDYv1THdzEwkCL295NnbTzZz1fcz&sz=w600',
+      corFundo: '#4a2c10',
+      corFundo2: '#1f1209',
+      corTexto: '#ffffff',
+      corData: '#f7b733',
+      corDestaque: '#f7931e',
+      segundos: true,
+      fusoHorario: ''
+    },
+    cacheFotosDias: 7,
+    layoutCartao: 'lado',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
+    animacoes: true,      // false = desliga todas as animações
+
+    tamanhos: {
+      fonteBase: 'clamp(12px, 0.95vw, 32px)',
+      gapColunas: 0.6,
+      fotoCard: 4.8,
+      fotoLargura: 5.6,      // largura da foto no layout 'foto-cheia'
+      fonteCabecalho: 1.4,
+      fonteContador: 1.35,
+      fonteTitulo: 1.35,
+      fonteTexto: 1.05,
+      fonteAlerta: 1.15,
+      iconeCabecalho: 1.9,
+      iconeLinha: 1.25,
+      iconeAlerta: 1.35,
+      gapCards: 0.6,
+      paddingCard: '0.65rem 0.8rem',
+      alturaBarra: 5.4,
+      alturaLogo: 3.9,
+      fonteTituloBarra: 1.9,
+      fonteHora: 3,
+      fonteData: 1.05,
+      espacoLoop: 14
+    },
+
+    iconesColuna: {
+      veiculos: '',
+      motoristas: '',
+      carregando: '',
+      emrota: '',
+      retornando: ''
+    },
+    iconesLinha: {
+      truck: '',
+      clock: '',
+      sync: '',
+      pin: '',
+      star: '',
+      person: '',
+      route: '',
+      warn: ''
+    }
+  };
+
+  const COR = {
+    veiculos: '#22a06b', motoristas: '#2f6fd6', carregando: '#c98a3a',
+    emrota: '#d9534f', retornando: '#7c5cbf'
+  };
+
+  (function aplicarTamanhos() {
+    const VARS = {
+      fonteBase: '--fonte-base', gapColunas: '--gap-colunas', fotoCard: '--foto', fotoLargura: '--foto-larg',
+      fonteCabecalho: '--f-cab', fonteContador: '--f-contador', fonteTitulo: '--f-titulo',
+      fonteTexto: '--f-texto', fonteAlerta: '--f-alerta',
+      iconeCabecalho: '--ic-cab', iconeLinha: '--ic-lin', iconeAlerta: '--ic-alerta',
+      gapCards: '--gap-cards', paddingCard: '--pad-card', espacoLoop: '--espaco-loop',
+      alturaBarra: '--h-barra', alturaLogo: '--logo', fonteTituloBarra: '--f-barra', fonteHora: '--f-hora', fonteData: '--f-data'
+    };
+    const t = CFG.tamanhos || {};
+    Object.keys(VARS).forEach(function (k) {
+      const v = t[k];
+      if (v === undefined || v === null || v === '') return;
+      const unidade = typeof v === 'number' ? (k === 'fonteBase' ? 'px' : 'rem') : '';
+      document.documentElement.style.setProperty(VARS[k], v + unidade);
+    });
+  })();
+
+  const ICONES = {
+    check:  'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+    user:   'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    box:    'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
+    truck:  'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
+    back:   'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
+    clock:  'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z',
+    pin:    'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+    sync:   'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
+    star:   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
+    person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    route:  'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
+    warn:   'M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z'
+  };
+
+  (function barra() {
+    const B = CFG.barra || {};
+    if (B.mostrar === false) document.body.classList.add('sem-barra');
+    if (CFG.animacoes === false) document.body.classList.add('sem-anim');
+    document.body.classList.add('layout-' + (CFG.layoutCartao || 'foto-cheia'));
+    const st = document.documentElement.style;
+    if (B.corFundo) st.setProperty('--barra-fundo', B.corFundo);
+    if (B.corFundo2) st.setProperty('--barra-fundo2', B.corFundo2);
+    if (B.corTexto) st.setProperty('--barra-texto', B.corTexto);
+    if (B.corData) st.setProperty('--barra-data', B.corData);
+    if (B.corDestaque) st.setProperty('--barra-destaque', B.corDestaque);
+    document.getElementById('tituloBarra').textContent = B.titulo || '';
+    if (B.logo) {
+      const l = document.getElementById('logo');
+      l.src = B.logo; l.hidden = false;
+      l.onerror = function () { l.hidden = true; };
+    }
+    const opc = B.fusoHorario ? { timeZone: B.fusoHorario } : {};
+    let fHora, fData;
+    try {
+      fHora = new Intl.DateTimeFormat('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit', hour12: false }, B.segundos === false ? {} : { second: '2-digit' }, opc));
+      fData = new Intl.DateTimeFormat('pt-BR', Object.assign({ weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }, opc));
+    } catch (e) {
+      fHora = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+      fData = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+    }
+    const eH = document.getElementById('hora'), eD = document.getElementById('data');
+    function tick() { const d = new Date(); eH.textContent = fHora.format(d); eD.textContent = fData.format(d); }
+    tick(); setInterval(tick, 1000);
+  })();
+
+  // hora do rodapé: usa o mesmo fuso do relógio da barra (não a hora do servidor do Apps Script)
+  const horaAgora = (function () {
+    const z = (CFG.barra && CFG.barra.fusoHorario) ? { timeZone: CFG.barra.fusoHorario } : {};
+    let f;
+    try { f = new Intl.DateTimeFormat('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }, z)); }
+    catch (e) { f = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }); }
+    return function () { return f.format(new Date()); };
+  })();
+
+  const fotos = new Map();
+  const pedidas = new Set();
+  const sinal = {};
+  const estado = {};
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function icone(nome, url) {
+    if (url) return '<img class="ic i-' + nome + '" src="' + esc(url) + '" alt="">';
+    return '<svg class="ic i-' + nome + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICONES[nome] || '') + '"/></svg>';
+  }
+  function iconeLinha(nome) { return icone(nome, (CFG.iconesLinha || {})[nome] || ''); }
+  function iconeColuna(id, nome) { return icone(nome, (CFG.iconesColuna || {})[id] || ''); }
+
+  const CHAVE_ARMAZ = 'painel_chave';
+  function lerArmaz() { try { return localStorage.getItem(CHAVE_ARMAZ) || ''; } catch (e) { return ''; } }
+  function gravarArmaz(k) { try { localStorage.setItem(CHAVE_ARMAZ, k); } catch (e) {} }
+
+  function lerChave() {
+    const m = String(location.hash || '').match(/[#&]chave=([^&]+)/);
+    if (m) {
+      let k = m[1];
+      try { k = decodeURIComponent(k); } catch (e) {}
+      k = k.trim();
+      if (k) {
+        gravarArmaz(k);
+        try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+        return k;
+      }
+    }
+    return (CFG.chave || '').trim() || lerArmaz();
+  }
+  let chave = lerChave();
+  let jaPediu = false;
+
+  function bloquear(sim) { document.body.classList.toggle('bloqueado', !!sim); }
+
+  function chamarApi(params) {
+    return new Promise(function (resolve, reject) {
+      const nomeCb = 'cb_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      const url = new URL(CFG.apiUrl);
+      if (params) {
+        Object.keys(params).forEach(function (k) {
+          url.searchParams.set(k, params[k]);
+        });
+      }
+      url.searchParams.set('callback', nomeCb);
+      url.searchParams.set('chave', chave || '');
+
+      const script = document.createElement('script');
+      const timer = setTimeout(function () {
+        limpar();
+        reject(new Error('Tempo esgotado na resposta do Apps Script'));
+      }, 20000);
+
+      function limpar() {
+        clearTimeout(timer);
+        delete window[nomeCb];
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+
+      window[nomeCb] = function (data) {
+        limpar();
+        if (data && data.erro) {
+          const err = new Error(data.erro);
+          err.codigo = data.erro;
+          reject(err);
+        } else {
+          resolve(data);
+        }
+      };
+
+      script.onerror = function () {
+        limpar();
+        reject(new Error('Falha ao carregar script do Apps Script'));
+      };
+
+      script.src = url.toString();
+      document.body.appendChild(script);
+    });
+  }
+
+  function estrelasHtml(qtd, total) {
+    const n = Number(qtd) || 0;
+    const max = Number(total) || 5;
+    let html = '<span class="estrelas" aria-label="' + n + ' de ' + max + ' estrelas">';
+    for (let i = 0; i < max; i++) {
+      const apagada = i >= n;
+      html += '<svg class="ic i-star' + (apagada ? ' apagada' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONES.star + '"/></svg>';
+    }
+    html += '</span>';
+    return html;
+  }
+
+function formatarLinhaVeiculo(l) {
+    const placa = l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' : '';
+    const sep = (l.b && l.t) ? '<span class="sep-veic">·</span>' : '';
+    const m = String(l.t || '').match(/^(.*?)\s*(\([^)]+\))\s*$/);
+    if (m) {
+      return placa + sep +
+        '<span class="modelo-veic" title="' + esc(l.t) + '">' + esc(m[1].trim()) + '</span>' +
+        '<span class="metragem-veic">' + esc(m[2]) + '</span>';
+    }
+    const texto = (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
+    return '<span class="modelo-veic" title="' + esc(l.t || '') + '">' + texto + '</span>';
+  }
+
+function formatarLinhaVeiculo(l) {
+    const placa = l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' : '';
+    const sep = (l.b && l.t) ? ' · ' : '';
+    const m = String(l.t || '').match(/^(.*?)\s*(\([^)]+\))\s*$/);
+    if (m) {
+      return placa + sep + esc(m[1].trim()) + ' <span class="metragem-veic">' + esc(m[2]) + '</span>';
+    }
+    return placa + sep + esc(l.t || '');
+  }
+
+  // modelo com a metragem sempre inteira: "Accelo 815 (6 Metros)" nunca quebra dentro do parêntese
+  function modeloHtml(t) {
+    const m = String(t || '').match(/^(.*?)\s*(\([^)]+\))\s*$/);
+    return m ? esc(m[1].trim()) + ' <span class="metragem-veic">' + esc(m[2]) + '</span>' : esc(t || '');
+  }
+  // "Saída prevista: Hoje às 08:28" -> "Saída: " + horário que não quebra no meio
+  function rotuloValorHtml(t) {
+    const m = String(t || '').match(/^([^:]+):\s*(.+)$/);
+    if (!m) return esc(t);
+    return esc(m[1].replace(/^Saída prevista$/, 'Saída')) + ': <span class="nq">' + esc(m[2]) + '</span>';
+  }
+
+  function linhaHtml(l) {
+    if (l.i === 'stars') return '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
+    if (l.i === 'truck') {
+      // placa em uma linha, modelo (com a metragem) na linha de baixo
+      const html = l.b
+        ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
+        : modeloHtml(l.t);
+      return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
+    }
+    if (l.i === 'clock' || l.i === 'sync') return '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
+    const texto = l.i === 'person'
+      ? esc(l.b) + (l.b && l.t ? ' · ' : '') + esc(l.t)
+      : (l.b ? '<b>' + esc(l.b) + '</b>' + (l.t ? ' · ' : '') : '') + esc(l.t);
+    return '<div class="lin">' + iconeLinha(l.i) + '<span>' + texto + '</span></div>';
+  }
+
+  function cartao(it, nova) {
+    const src = it.foto ? fotos.get(it.foto) : '';
+    const img = '<img class="foto" alt="" data-foto="' + esc(it.foto) + '"' + (src ? ' src="' + src + '"' : '') + '>';
+    let cabeca = '';
+    if (it.alerta) cabeca += '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>';
+    if (it.titulo) cabeca += '<div class="tit">' + esc(it.titulo) + '</div>';
+    const linhas = it.linhas || [];
+    const DETALHE = ['clock', 'sync', 'pin', 'person', 'route'];
+    const detalhes = linhas.filter(function (l) { return DETALHE.indexOf(l.i) >= 0; });
+    const nova_ = nova ? ' nova' : '';
+
+    // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
+    if (detalhes.length && CFG.layoutCartao === 'duplo') {
+      const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
+      return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
+             '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';
+    }
+    // cartão simples (veículo ou motorista disponível)
+    const rota = linhas.length > 1;
+    return '<div class="card' + (rota ? ' rota' : '') + nova_ + '">' + img + '<div class="txt">' + cabeca + linhas.map(linhaHtml).join('') + '</div></div>';
+  }
+
+  const vistos = {};   // cartões já mostrados em cada coluna (para animar só os que acabaram de chegar)
+  function chaveItem(it) { return (it.foto || '') + '|' + (it.titulo || '') + '|' + (it.alerta || ''); }
+
+  function render(d) {
+    const grade = document.getElementById('grade');
+    grade.style.gridTemplateColumns = 'repeat(' + d.colunas.length + ', minmax(0, 1fr))';
+    d.colunas.forEach(function (c) {
+      let col = document.getElementById('c-' + c.id);
+      if (!col) {
+        col = document.createElement('div');
+        col.className = 'col';
+        col.id = 'c-' + c.id;
+        col.style.setProperty('--i', grade.children.length);
+        col.style.setProperty('--cor', COR[c.id] || '#999');
+        col.innerHTML = '<div class="cab"><span class="t"><span class="hic">' + iconeColuna(c.id, c.icone) + '</span><span class="tt"></span></span>' +
+                        '<span class="n"></span></div><div class="lista"><div class="rola"></div></div>';
+        grade.appendChild(col);
+      }
+      col.querySelector('.tt').textContent = c.titulo;
+      const eN = col.querySelector('.n');
+      if (eN.textContent !== String(c.itens.length)) {
+        const jaTinha = eN.textContent !== '';
+        eN.textContent = c.itens.length;
+        if (jaTinha) { eN.classList.remove('pulo'); void eN.offsetWidth; eN.classList.add('pulo'); }
+      }
+      const sig = JSON.stringify(c.itens);
+      if (sinal[c.id] !== sig) {
+        sinal[c.id] = sig;
+        const antes = vistos[c.id];
+        col.querySelector('.rola').innerHTML = c.itens.length
+          ? '<div class="set">' + c.itens.map(function (it) { return cartao(it, antes && !antes.has(chaveItem(it))); }).join('') + '<div class="espaco"></div></div>'
+          : '<div class="vazio">Nenhum item</div>';
+        vistos[c.id] = new Set(c.itens.map(chaveItem));
+        setTimeout(function () {
+          col.querySelectorAll('.card.nova').forEach(function (x) { x.classList.remove('nova'); });
+        }, 3000);
+      }
+    });
+  }
+
+  const DB_NOME = 'painel_fotos';
+  const DB_LOJA = 'fotos';
+  let dbPromessa = null;
+
+  function abrirDb() {
+    if (dbPromessa) return dbPromessa;
+    dbPromessa = new Promise(function (resolve) {
+      try {
+        const req = indexedDB.open(DB_NOME, 1);
+        req.onupgradeneeded = function () { req.result.createObjectStore(DB_LOJA); };
+        req.onsuccess = function () { resolve(req.result); };
+        req.onerror = function () { resolve(null); };
+        req.onblocked = function () { resolve(null); };
+      } catch (e) { resolve(null); }
+    });
+    return dbPromessa;
+  }
+
+  function carregarCacheFotos() {
+    const dias = Number(CFG.cacheFotosDias) || 0;
+    if (dias <= 0) return Promise.resolve();
+    const limite = Date.now() - dias * 86400000;
+    const lido = abrirDb().then(function (db) {
+      if (!db) return;
+      return new Promise(function (resolve) {
+        try {
+          const tx = db.transaction(DB_LOJA, 'readwrite');
+          tx.objectStore(DB_LOJA).openCursor().onsuccess = function (e) {
+            const c = e.target.result;
+            if (!c) return;
+            const v = c.value;
+            if (v && v.src && v.t >= limite) fotos.set(c.key, v.src); else c.delete();
+            c.continue();
+          };
+          tx.oncomplete = tx.onerror = tx.onabort = function () { resolve(); };
+        } catch (e) { resolve(); }
+      });
+    });
+    return Promise.race([lido, new Promise(function (r) { setTimeout(r, 3000); })]);
+  }
+
+  function guardarFoto(caminho, src) {
+    if (!src || !(Number(CFG.cacheFotosDias) > 0)) return;
+    abrirDb().then(function (db) {
+      if (!db) return;
+      try { db.transaction(DB_LOJA, 'readwrite').objectStore(DB_LOJA).put({ src: src, t: Date.now() }, caminho); } catch (e) {}
+    });
+  }
+
+  function aplicarFoto(caminho, src) {
+    if (!src) return;
+    document.querySelectorAll('img.foto').forEach(function (i) {
+      if (i.dataset.foto === caminho) i.src = src;
+    });
+  }
+
+  function pedirFotos(d) {
+    const faltam = [];
+    d.colunas.forEach(function (c) {
+      c.itens.forEach(function (it) {
+        if (it.foto && !fotos.has(it.foto) && !pedidas.has(it.foto)) {
+          pedidas.add(it.foto);
+          faltam.push(it.foto);
+        }
+      });
+    });
+    const lotes = [];
+    for (let i = 0; i < faltam.length; i += 6) lotes.push(faltam.slice(i, i + 6));
+    let ativos = 0;
+    (function proximo() {
+      while (ativos < 3 && lotes.length) {
+        const lote = lotes.shift();
+        ativos++;
+        chamarApi({ acao: 'fotos', caminhos: JSON.stringify(lote) })
+          .then(function (r) {
+            Object.keys(r).forEach(function (k) { fotos.set(k, r[k]); aplicarFoto(k, r[k]); guardarFoto(k, r[k]); });
+          })
+          .catch(function () {
+            lote.forEach(function (k) { pedidas.delete(k); });
+          })
+          .finally(function () {
+            ativos--;
+            proximo();
+          });
+      }
+    })();
+  }
+
+  function rodape(txt) { document.getElementById('rodape').textContent = txt; }
+  let timerAtualizar;
+  function agendar() { clearTimeout(timerAtualizar); timerAtualizar = setTimeout(atualizar, CFG.atualizarMs); }
+
+  function atualizar() {
+    if (!chave) chave = lerChave();
+    if (!chave && !jaPediu) {
+      jaPediu = true;
+      const k = (window.prompt('Digite a chave de acesso do painel:') || '').trim();
+      if (k) { chave = k; gravarArmaz(k); }
+    }
+    if (!chave) {
+      bloquear(true);
+      rodape('Sem chave de acesso');
+      return agendar();
+    }
+    chamarApi()
+      .then(function (d) {
+        bloquear(false);
+        render(d);
+        pedirFotos(d);
+        rodape('Atualizado às ' + horaAgora());
+      })
+      .catch(function (e) {
+        if (e && e.codigo === 'nao_autorizado') {
+          bloquear(true);
+          rodape('Acesso negado: chave inválida');
+        } else {
+          rodape('Erro ao atualizar: ' + ((e && e.message) || e));
+        }
+      })
+      .finally(agendar);
+  }
+
+  window.addEventListener('hashchange', function () {
+    if (!/[#&]chave=/.test(location.hash)) return;
+    chave = lerChave();
+    jaPediu = true;
+    clearTimeout(timerAtualizar);
+    atualizar();
+  });
+
+  function medidas(l) {
+    const rola = l.firstElementChild;
+    const set = rola.firstElementChild;
+    if (!set || !set.classList.contains('set')) return null;
+    if (set.dataset.h === undefined) {
+      set.style.height = '';
+      const h = Math.ceil(set.getBoundingClientRect().height);
+      set.style.height = h + 'px';
+      set.dataset.h = h;
+      if (rola.children[1]) rola.children[1].style.height = h + 'px';
+    }
+    const H = parseFloat(set.dataset.h);
+    const fim = set.lastElementChild;
+    const espaco = fim && fim.classList.contains('espaco') ? fim.getBoundingClientRect().height : 0;
+    return { rola: rola, H: H, cabe: (H - espaco) <= l.clientHeight + 4 };
+  }
+  window.addEventListener('resize', function () {
+    document.querySelectorAll('.set').forEach(function (s) { s.style.height = ''; delete s.dataset.h; });
+  });
+
+  let ultimo = performance.now();
+  function quadro(agora) {
+    const dt = Math.min((agora - ultimo) / 1000, 0.05);
+    ultimo = agora;
+    const px = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const vel = CFG.velocidade * px;
+
+    document.querySelectorAll('.lista').forEach(function (l) {
+      const m = medidas(l);
+      if (!m) return;
+      const rola = m.rola;
+      const s = estado[l.parentElement.id] || (estado[l.parentElement.id] = { pos: 0, v: 0, pausa: 0 });
+      let copia = rola.children[1];
+
+      if (m.cabe) {
+        if (copia) copia.remove();
+        s.pos = 0; s.v = 0;
+        rola.style.transform = '';
+        return;
+      }
+      if (!copia) {
+        copia = rola.firstElementChild.cloneNode(true);
+        copia.setAttribute('aria-hidden', 'true');
+        rola.appendChild(copia);
+      }
+      if (agora < s.pausa) {
+        s.v = 0;
+      } else {
+        s.v = Math.min(vel, s.v + vel * dt * 2);
+        s.pos += s.v * dt;
+      }
+      if (s.pos >= m.H) s.pos %= m.H;
+      rola.style.transform = 'translate3d(0,' + (-s.pos).toFixed(2) + 'px,0)';
+    });
+    requestAnimationFrame(quadro);
+  }
+
+  document.addEventListener('wheel', function (e) {
+    const l = e.target.closest && e.target.closest('.lista');
+    if (!l) return;
+    const s = estado[l.parentElement.id];
+    const m = medidas(l);
+    if (!s || !m || m.cabe) return;
+    s.pos = (((s.pos || 0) + e.deltaY) % m.H + m.H) % m.H;
+    s.pausa = performance.now() + 8000;
+  }, { passive: true });
+
+  carregarCacheFotos().then(atualizar);
+  requestAnimationFrame(quadro);
+
+    /* ---------- auto-atualização do próprio painel ----------
+     De tempos em tempos confere se o index.html publicado mudou. Se mudou, recarrega a página sozinha. */
+  (function autoAtualizar() {
+    const MIN = 10;                       // confere a cada quantos minutos (0 = desliga)
+    if (!MIN || location.protocol === 'file:') return;
+    let base = null;
+    function ler() {
+      return fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })
+        .then(function (r) { return r.ok ? r.text() : null; });
+    }
+    ler().then(function (t) { base = t; }).catch(function () {});
+    setInterval(function () {
+      ler().then(function (t) {
+        if (!t) return;
+        if (!base) { base = t; return; }
+        if (t !== base) location.reload();
+      }).catch(function () {});
+    }, MIN * 60000);
+  })();
+</script>
+</body>
+</html>

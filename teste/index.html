@@ -50,6 +50,9 @@
   #barra .centro { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 1.1rem; z-index: 3; }
   #barra .centro[hidden] { display: none; }
   #barra .pt { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 7.2rem; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
+  #barra .centro.muitos { gap: .5rem; }
+  #barra .centro.muitos .pt { width: 4.6rem; }
+  #barra .centro.muitos .pt .nome { font-size: .72rem; }
   #barra .ponto { position: relative; width: 100%; height: .7rem; border-radius: 1rem; background: rgba(255, 255, 255, .28); overflow: hidden; transition: background .3s; }
   #barra .pt:hover .ponto { background: rgba(255, 255, 255, .5); }
   #barra .pt.ativo .ponto { background: rgba(255, 255, 255, .22); }
@@ -942,8 +945,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const CFG = {
     // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
     apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
-    simularDados: false,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
-    modoTeste: false,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
+    simularDados: true,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
+    modoTeste: true,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
     rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
     pausaMinutos: 10,         // o botão de pausa solta sozinho depois desse tempo
     // mapa: true = mostra o mapa do Ceará e Piauí nessa tela (precisa do Code.gs enviar 'mapa')
@@ -952,10 +955,26 @@ svg.leaflet-image-layer.leaflet-interactive path {
     //  icone         = link (PNG/SVG/Drive thumbnail) do ícone que aparece ao lado do título; vazio = usa o embutido
     //  iconeEmbutido = 'truck' | 'campaign' | 'box' | 'user' | 'pin' ... ; '' = sem ícone
     //  nome          = rótulo do pontinho (dica ao passar o mouse)
-    telas: [
-      { id: 'logistica',  titulo: 'Rotas CDM',             nome: 'Rotas CDM',  icone: '', iconeEmbutido: 'truck' },
+    // ---- MAPEAMENTO DOS CDs ----  uma tela de logística para cada CD, na ordem em que giram na TV.
+    //  codigo = "Base de trabalho" do CD (o mesmo número do app: 98, 38, ...)
+    //  nome   = nome curto (rótulo do pontinho)      titulo = título na barra (vazio = "Rotas " + nome)
+    //  icone  = link do ícone (PNG); vazio = ícone embutido (iconeEmbutido: 'truck' | 'box' | 'pin' ...)
+    //  Para tirar um CD da TV, apague a linha (ou comente). Para incluir, copie uma linha e mude o código.
+    cds: [
+      { codigo: '98', nome: 'CDM',      titulo: 'Rotas CDM',       icone: '', iconeEmbutido: 'truck' },
+      { codigo: '24', nome: 'CD 24',    titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '38', nome: 'Juazeiro', titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '46', nome: 'CD 46',    titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '77', nome: 'CD 77',    titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '80', nome: 'Parnaíba', titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '89', nome: 'CD 89',    titulo: '', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '96', nome: 'CD 96',    titulo: '', icone: '', iconeEmbutido: 'truck' }
+    ],
+    // telas que não são de CD (ficam depois dos CDs). O 'id' tem que bater com o do Code.gs.
+    telasExtras: [
       { id: 'divulgacao', titulo: 'Rotas de divulgação',   nome: 'Divulgação', icone: '', iconeEmbutido: 'campaign', mapa: true }
     ],
+    telas: [],   // montada automaticamente a partir de cds + telasExtras
     atualizarMs: 30000,
     chave: '',
     velocidade: 1.6,
@@ -1102,6 +1121,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
     if (B.corData) st.setProperty('--barra-data', B.corData);
     if (B.corDestaque) st.setProperty('--barra-destaque', B.corDestaque);
     document.getElementById('tituloBarra').textContent = B.titulo || '';
+    CFG.telas = (CFG.cds || []).map(function (c) {
+      const cod = String(c.codigo).trim();
+      return { id: 'cd' + cod, codigo: cod, titulo: c.titulo || ('Rotas ' + (c.nome || cod)), nome: c.nome || ('CD ' + cod), icone: c.icone || '', iconeEmbutido: c.iconeEmbutido === undefined ? 'truck' : c.iconeEmbutido };
+    }).concat(CFG.telasExtras || []);
     if (CFG.modoTeste) { document.getElementById('seloTeste').hidden = false; document.title = 'TESTE - ' + document.title; }
     if (B.logo) {
       const l = document.getElementById('logo');
@@ -1194,13 +1217,18 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return r;
     };
     const col = function (id, icone, titulo, itens) { return { id: id, icone: icone, titulo: titulo, itens: itens }; };
-    const logistica = [
-      col('veiculos', 'check', 'Veículos disponíveis', itensVeic('LOG', 7)),
-      col('motoristas', 'user', 'Motoristas disponíveis', itensMot(6, 0)),
-      col('carregando', 'box', 'Carregando', itensRota('LOG', 4, 6, 'Entregas', null, true)),
-      col('emrota', 'truck', 'Em rota', itensRota('LOG', 9, 10, 'Entregas', ['Caucaia, Maracanaú','Pacatuba','Sobral','Juazeiro do Norte','Aquiraz, Eusébio'])),
-      col('retornando', 'back', 'Retornando', itensRota('LOG', 3, 3, 'Abastecimento', ['Retornando ao CD']))
-    ];
+    const logCd = function (k, pre) {
+      return [
+        col('veiculos', 'check', 'Veículos disponíveis', itensVeic(pre, 2 + (k * 3) % 7)),
+        col('motoristas', 'user', 'Motoristas disponíveis', itensMot(2 + (k * 2) % 6, k * 3)),
+        col('carregando', 'box', 'Carregando', itensRota(pre, (k * 5) % 5, 6 + k, 'Entregas', null, true)),
+        col('emrota', 'truck', 'Em rota', itensRota(pre, 3 + (k * 4) % 8, 10 + k, 'Entregas', ['Caucaia, Maracanaú','Pacatuba','Sobral','Juazeiro do Norte','Aquiraz, Eusébio'])),
+        col('retornando', 'back', 'Retornando', itensRota(pre, (k * 7) % 4, 3 + k, 'Abastecimento', ['Retornando ao CD']))
+      ];
+    };
+    const cdsCfg = (CFG.cds && CFG.cds.length) ? CFG.cds : [{ codigo: '98' }];
+    const telasCd = cdsCfg.map(function (c, k) { return { id: 'cd' + String(c.codigo).trim(), colunas: logCd(k, 'C' + String(c.codigo).trim()) }; });
+    const logistica = telasCd[0].colunas;
     const ativas = ['Sobral','Caucaia','Aldeota - Fortaleza','Messejana - Fortaleza','Juazeiro do Norte','Teresina'];
     const divulgacao = [
       col('veiculos', 'check', 'Veículos disponíveis', itensVeic('DIV', 4)),
@@ -1231,10 +1259,9 @@ svg.leaflet-image-layer.leaflet-interactive path {
     return {
       hora: ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2),
       colunas: logistica,
-      telas: [
-        { id: 'logistica', colunas: logistica },
+      telas: telasCd.concat([
         { id: 'divulgacao', colunas: divulgacao, mapa: { chaveMapa: '', ativas: ativas, lojas: lojas, historico: { dias: 30, itens: itens } } }
-      ]
+      ])
     };
   }
   let simChave = '';
@@ -1249,6 +1276,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
           url.searchParams.set(k, params[k]);
         });
       }
+      if (!(params && params.acao) && (CFG.cds || []).length) url.searchParams.set('cds', CFG.cds.map(function (c) { return String(c.codigo).trim(); }).join(','));
       url.searchParams.set('callback', nomeCb);
       url.searchParams.set('chave', chave || '');
 
@@ -1413,6 +1441,7 @@ function formatarLinhaVeiculo(l) {
     const box = document.getElementById('pontos');
     const n = dados ? dados.telas.length : 0;
     box.hidden = n < 2;
+    box.classList.toggle('muitos', n > 4);
     if (n < 2) { box.innerHTML = ''; return; }
     if (box.querySelectorAll('.pt').length !== n) {
       box.innerHTML = '';

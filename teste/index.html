@@ -90,6 +90,8 @@
   .painel-mapa .lf.z-lojas .pin-loja .nm { display: block; }
   .painel-mapa .barra-mapa { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; padding: .45rem .9rem .55rem; border-bottom: 1px solid var(--borda); }
   .painel-mapa .modos { display: flex; gap: .4rem; }
+  .painel-mapa .btn-max { margin-left: auto; font: inherit; font-weight: 800; font-size: 1.05rem; padding: .6rem 1rem; border-radius: .5rem; border: 2px solid rgba(0,0,0,.25); background: #fff; color: #3b2410; cursor: pointer; }
+  .painel-mapa.max { position: fixed; inset: 0; z-index: 5000; border-radius: 0; margin: 0; width: auto; height: auto; max-width: none; background: #fff; }
   .painel-mapa .modos button { font: inherit; font-weight: 800; font-size: 1.05rem; padding: .6rem 1rem; border-radius: .5rem; border: 2px solid rgba(0,0,0,.25);
     background: #fff; color: #3b2410; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
   .painel-mapa .modos button:hover { background: #f6ebdd; }
@@ -1755,7 +1757,8 @@ function formatarLinhaVeiculo(l) {
     el.innerHTML = '<div class="cab"><span class="t"><span class="hic">' + icone('pin') + '</span><span class="tt"></span></span>' +
       '<span class="leg"><span class="v"><i></i>Com carro rodando <b class="nv">0</b></span><span class="r"><i></i>Sem carro <b class="nr">0</b></span></span></div>' +
       '<div class="barra-mapa"><div class="modos grp-modo"><button type="button" data-m="hoje" class="on">Rotas de hoje</button><button type="button" data-m="historico">Mais atendidas</button></div>' +
-      '<div class="modos grp-nivel"><button type="button" data-n="cidade" class="on">Por cidade</button><button type="button" data-n="bairro">Por bairro</button></div></div>' +
+      '<div class="modos grp-nivel"><button type="button" data-n="cidade" class="on">Por cidade</button><button type="button" data-n="bairro">Por bairro</button></div>' +
+      '<button type="button" class="btn-max" title="Maximizar o mapa">⛶ Maximizar</button></div>' +
       '<div class="corpo"><div class="lf"></div></div>';
     el.querySelector('.tt').textContent = M.tituloPainel || 'Cidades atendidas hoje';
     el.querySelector('.cab .ic').style.color = M.corAtiva || '#22a06b';
@@ -1795,6 +1798,13 @@ function formatarLinhaVeiculo(l) {
     const barra = el.querySelector('.barra-mapa');
     barra.addEventListener('click', function (e) {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.classList.contains('btn-max')) {
+        const on = el.classList.toggle('max');
+        b.textContent = on ? '✕ Restaurar' : '⛶ Maximizar';
+        interagiu();
+        setTimeout(function () { map.invalidateSize(); ctx.resetar(true); }, 60);
+        return;
+      }
       if (b.dataset.m) ctx.modo = b.dataset.m;
       if (b.dataset.n) ctx.nivel = b.dataset.n;
       barra.querySelectorAll('button').forEach(function (x) {

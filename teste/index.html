@@ -88,6 +88,7 @@
   .painel-mapa .pin-loja .nm { display: none; position: absolute; left: 0; transform: translateX(-50%); white-space: nowrap; font-size: 13px; font-weight: 700; color: #3b2410;
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff; pointer-events: none; }
   .painel-mapa .lf.z-lojas .pin-loja .nm { display: block; }
+  .painel-mapa .barra-mapa { display: flex; gap: 1.4rem; align-items: center; flex-wrap: wrap; padding: .45rem .9rem .55rem; border-bottom: 1px solid var(--borda); }
   .painel-mapa .modos { display: flex; gap: .4rem; }
   .painel-mapa .modos button { font: inherit; font-weight: 800; font-size: 1.05rem; padding: .6rem 1rem; border-radius: .5rem; border: 2px solid rgba(0,0,0,.25);
     background: #fff; color: #3b2410; cursor: pointer; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
@@ -1005,8 +1006,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       // 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'  (colorido, com bairros e ruas)
       // 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'            (cinza claro, mais limpo)
       // 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' (usar subdomains não se aplica; OSM padrão)
-      chaveMapa: 'cb1_5s6o_1_94523d2cef107b28b6838dfa',   // chave do CARTO (fundo do mapa)
-      tiles: '',                 // vazio = CARTO Voyager com a chave acima
+      chaveMapa: '',             // a chave do CARTO vem do Code.gs (propriedade CHAVE_MAPA); só preencha aqui se quiser forçar outra
+      tiles: '',                 // vazio = CARTO Voyager com a chave
       atribuicao: '',
       soCidadesComLoja: true,    // mostra só as cidades que têm loja (cidade com carro rodando aparece mesmo sem loja)
       mostrarLojas: true,
@@ -1736,7 +1737,7 @@ function formatarLinhaVeiculo(l) {
     });
   }
 
-  function montarMapa(grade) {
+  function montarMapa(grade, tela) {
     if (mapaCtx) {   // volta da tela: só recoloca o mapa que já existe
       grade.appendChild(mapaCtx.el);
       mapaCtx.el.style.setProperty('--i', grade.children.length - 1);
@@ -1753,6 +1754,8 @@ function formatarLinhaVeiculo(l) {
     el.style.setProperty('--fc', (Number(M.fonteCidade) || 16) + 'px');
     el.innerHTML = '<div class="cab"><span class="t"><span class="hic">' + icone('pin') + '</span><span class="tt"></span></span>' +
       '<span class="leg"><span class="v"><i></i>Com carro rodando <b class="nv">0</b></span><span class="r"><i></i>Sem carro <b class="nr">0</b></span></span></div>' +
+      '<div class="barra-mapa"><div class="modos grp-modo"><button type="button" data-m="hoje" class="on">Rotas de hoje</button><button type="button" data-m="historico">Mais atendidas</button></div>' +
+      '<div class="modos grp-nivel"><button type="button" data-n="cidade" class="on">Por cidade</button><button type="button" data-n="bairro">Por bairro</button></div></div>' +
       '<div class="corpo"><div class="lf"></div></div>';
     el.querySelector('.tt').textContent = M.tituloPainel || 'Cidades atendidas hoje';
     el.querySelector('.cab .ic').style.color = M.corAtiva || '#22a06b';
@@ -1765,7 +1768,8 @@ function formatarLinhaVeiculo(l) {
       maxZoom: Number(M.zoomMaximo) || 19, minZoom: 5, worldCopyJump: false
     });
     map.attributionControl.setPrefix(false);
-    const urlTiles = M.tiles || ('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + (M.chaveMapa ? '?key=' + encodeURIComponent(M.chaveMapa) : ''));
+    const chave = M.chaveMapa || (tela && tela.mapa && tela.mapa.chaveMapa) || '';
+    const urlTiles = M.tiles || ('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + (chave ? '?key=' + encodeURIComponent(chave) : ''));
     L.tileLayer(urlTiles, {
       subdomains: 'abcd', maxZoom: 20, maxNativeZoom: 19,
       attribution: M.atribuicao || '&copy; OpenStreetMap &copy; CARTO'
@@ -1786,24 +1790,23 @@ function formatarLinhaVeiculo(l) {
 
     const camadas = { neutro: L.layerGroup().addTo(map), cid: L.layerGroup().addTo(map), bai: L.layerGroup().addTo(map), rot: L.layerGroup().addTo(map), lojas: L.layerGroup().addTo(map) };
     let tReset = null, mexeu = false, bounds = null;
-    const ctx = { el: el, map: map, camadas: camadas, lojaCidade: {}, modo: 'hoje' };
+    const ctx = { el: el, map: map, camadas: camadas, lojaCidade: {}, modo: 'hoje', nivel: 'cidade' };
     ctx.refazer = function () { el.dataset.sig = ''; const t = dados && dados.telas[telaIdx]; if (t && t.mapa) atualizarMapa(t); };
-    const Modos = L.Control.extend({
-      options: { position: 'topleft' },
-      onAdd: function () {
-        const w = L.DomUtil.create('div', 'modos');
-        w.innerHTML = '<button type="button" data-m="hoje" class="on">Rotas de hoje</button><button type="button" data-m="historico">Mais atendidas</button>';
-        L.DomEvent.disableClickPropagation(w);
-        w.addEventListener('click', function (e) {
-          const b = e.target.closest('button'); if (!b) return;
-          ctx.modo = b.dataset.m;
-          w.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-          ctx.refazer();
-        });
-        return w;
-      }
+    const barra = el.querySelector('.barra-mapa');
+    barra.addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.m) ctx.modo = b.dataset.m;
+      if (b.dataset.n) ctx.nivel = b.dataset.n;
+      barra.querySelectorAll('button').forEach(function (x) {
+        if (x.dataset.m) x.classList.toggle('on', x.dataset.m === ctx.modo);
+        if (x.dataset.n) x.classList.toggle('on', x.dataset.n === ctx.nivel);
+      });
+      barra.querySelector('.grp-nivel').style.visibility = ctx.modo === 'historico' ? 'visible' : 'hidden';
+      interagiu();
+      ctx.refazer();
+      ctx.resetar();   // enquadra o mapa no que acabou de ser desenhado
     });
-    new Modos().addTo(map);
+    barra.querySelector('.grp-nivel').style.visibility = 'hidden';
     ctx.ajustar = function (b) { bounds = b; if (!mexeu && b) map.fitBounds(b, { padding: [36, 36], animate: false, maxZoom: 13 }); };
     ctx.resetar = function (semAnim) {
       mexeu = false;
@@ -1826,7 +1829,7 @@ function formatarLinhaVeiculo(l) {
   function atualizarMapa(tela) {
     const grade = document.getElementById('grade');
     let el = document.getElementById('c-mapa');
-    if (!el) el = montarMapa(grade);
+    if (!el) el = montarMapa(grade, tela);
     const M = CFG.mapa || {};
     const MP = MAPA_DADOS;
     if (!mapaCtx || !mapaCtx.camadas) return;
@@ -1849,7 +1852,7 @@ function formatarLinhaVeiculo(l) {
     cid.forEach(function (i) { parcial.delete(i); });
 
     const lojas = (M.mostrarLojas === false) ? [] : (tela.mapa.lojas || []);
-    const sig = JSON.stringify([ctx.modo, (tela.mapa.historico || {}).itens, Array.from(cid).sort(), Array.from(parcial).sort(),
+    const sig = JSON.stringify([ctx.modo, ctx.nivel, (tela.mapa.historico || {}).itens, Array.from(cid).sort(), Array.from(parcial).sort(),
       Object.keys(bai).map(function (c) { return [c, Array.from(bai[c]).sort()]; }), lojas, ext, semContorno]);
     if (el.dataset.sig === sig) return;
     el.dataset.sig = sig;
@@ -1871,7 +1874,7 @@ function formatarLinhaVeiculo(l) {
         const as = aneisDe(i);
         const est = { color: '#9aa4ab', weight: 0.7, fillColor: '#cfd6db', fillOpacity: 0.1 };
         const layer = as.length ? L.polygon(as.map(function (a) { return [a.p]; }), est) : L.circle([c[3], c[2]], Object.assign({ radius: 3500 }, est));
-        layer.bindTooltip(function () { return '<b>' + esc(c[0]) + '</b>' + (popCache[i] ? '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">(Censo 2022)</span>' : ''); }, { sticky: true, className: 'rot-info', opacity: 1 });
+        layer.bindTooltip(function () { return '<b>' + esc(c[0]) + '</b>' + (popCache[i] ? '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">· Censo 2022, última contagem</span>' : ''); }, { sticky: true, className: 'rot-info', opacity: 1 });
         layer.on('mouseover', function () { layer.setStyle({ fillOpacity: 0.3 }); });
         layer.on('mouseout', function () { layer.setStyle({ fillOpacity: 0.1 }); });
         layer.addTo(C.neutro);
@@ -1895,7 +1898,9 @@ function formatarLinhaVeiculo(l) {
       { nome: 'Média', cor: M.corMedia || '#5bb974', borda: escurecer(M.corMedia || '#5bb974', 0.65) },
       { nome: 'Muita', cor: M.corMuita || '#14804a', borda: escurecer(M.corMuita || '#14804a', 0.6) }
     ];
-    const faixa = function (n) { if (!n) return 0; const q = n / maxN; return q <= 1 / 3 ? 1 : q <= 2 / 3 ? 2 : 3; };
+    const faixa = function (n, mx) { if (!n) return 0; const q = n / (mx || maxN); return q <= 1 / 3 ? 1 : q <= 2 / 3 ? 2 : 3; };
+    const nivelB = hist && ctx.nivel === 'bairro';
+    let maxLeg = maxN;
 
     C.cid.clearLayers(); C.bai.clearLayers(); C.rot.clearLayers(); C.lojas.clearLayers();
     let bounds = null;
@@ -1914,7 +1919,7 @@ function formatarLinhaVeiculo(l) {
     const detalhe = function (i) {
       const c = MP.m[i], o = info[i];
       let t = '<b>' + esc(c[0]) + '</b>';
-      if (popCache[i]) t += '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">(Censo 2022)</span>';
+      if (popCache[i]) t += '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">· Censo 2022, última contagem</span>';
       t += '<br>Rotas nos últimos ' + dias + ' dias: ' + (o ? o.n : 0);
       t += '<br>Última divulgação: ' + (o && o.u ? fmtData(o.u) : 'sem registro');
       return t;
@@ -1930,6 +1935,13 @@ function formatarLinhaVeiculo(l) {
     if (hist) Object.keys(cont).forEach(function (k) { cidadesDesenhar.add(Number(k)); });
     cidadesDesenhar.forEach(function (i) {
       const c = MP.m[i];
+      if (nivelB) {
+        const base = new Set();
+        const lay = (aneisDe(i).length ? L.polygon(aneisDe(i).map(function (a) { return [a.p]; }), { color: '#8a949b', weight: 1, fillColor: '#cfd6db', fillOpacity: 0.1 })
+          : L.circle([c[3], c[2]], { radius: 3500, color: '#8a949b', weight: 1, fillOpacity: 0.1 }));
+        lay.addTo(C.cid); lay.bindTooltip(function () { return detalhe(i); }, infoOpts);
+        return;
+      }
       if (hist) {
         const n = cont[i] || 0, f = FAIXAS[faixa(n)];
         const est = { color: f.borda, weight: n ? 1.8 : 1.2, fillColor: f.cor, fillOpacity: n ? 0.62 : 0.32 };
@@ -1954,6 +1966,66 @@ function formatarLinhaVeiculo(l) {
       if (pc) { const ex = (semContorno[i] || []); rotulo(c, c[0] + (ex.length ? ' (' + ex.join(', ') + ')' : ''), 'rot-parcial'); }
       if (on || pc || !soLoja || true) cresce(layer.getBounds());
     });
+
+    // "Mais atendidas · por bairro": cada bairro pintado pelo número de rotas nos últimos N dias
+    if (nivelB) {
+      const bc = {};
+      ((tela.mapa.historico || {}).itens || []).forEach(function (it) {
+        const r = resolverLocal(it.l);
+        r.bai.forEach(function (b) {
+          const k = 'e|' + b.c + '|' + b.i, o = bc[k] = bc[k] || { n: 0, u: '', t: 'e', c: b.c, i: b.i };
+          o.n += it.n; if (it.u && it.u > o.u) o.u = it.u;
+        });
+        r.ext.forEach(function (x) {
+          const k = 'x|' + x.cidade + '|' + semAcento(x.nome), o = bc[k] = bc[k] || { n: 0, u: '', t: 'x', cid: x.cidade, nome: x.nome };
+          o.n += it.n; if (it.u && it.u > o.u) o.u = it.u;
+        });
+      });
+      const chaves = Object.keys(bc);
+      const maxB = Math.max(1, Math.max.apply(null, chaves.map(function (k) { return bc[k].n; }).concat([0])));
+      maxLeg = maxB;
+      let bb = null;
+      const cb = function (l) { const b = l.getBounds(); bb = bb ? bb.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()); };
+      const dica = function (nome, cidade, o) {
+        return '<b>' + esc(nome) + '</b> · ' + esc(cidade) + '<br>Rotas nos últimos ' + dias + ' dias: ' + (o ? o.n : 0) +
+          '<br>Última divulgação: ' + (o && o.u ? fmtData(o.u) : 'sem registro');
+      };
+      const pinta = function (layer, o, nome, cidade, c2) {
+        const n = o ? o.n : 0, f = FAIXAS[faixa(n, maxB)];
+        layer.setStyle({ color: f.borda, weight: n ? 1.8 : 0.8, fillColor: f.cor, fillOpacity: n ? 0.7 : 0.3 });
+        layer.bindTooltip(dica(nome, cidade, o), infoOpts);
+        layer.addTo(C.bai);
+        if (n) { rotulo(c2, nome + ' · ' + n); cb(layer); }
+      };
+      // bairros embutidos (Fortaleza): todos, os sem rota ficam como "Nenhuma"
+      const emb = {};
+      chaves.forEach(function (k) { if (bc[k].t === 'e') emb[bc[k].c] = true; });
+      Object.keys(emb).forEach(function (c) {
+        const B = MP.b[c];
+        B.m.forEach(function (b, i) {
+          const o = bc['e|' + c + '|' + i];
+          pinta(L.polygon(b[3].map(function (a) { return [decAnel(a, B.sc)]; })), o, b[0], B.nome, [null, null, b[1], b[2]]);
+        });
+      });
+      // bairros de outras cidades (contorno do OpenStreetMap)
+      const cidsExt = {};
+      chaves.forEach(function (k) { if (bc[k].t === 'x') (cidsExt[bc[k].cid] = cidsExt[bc[k].cid] || []).push(bc[k]); });
+      Object.keys(cidsExt).forEach(function (ci) {
+        const nomeCid = MP.m[ci][0], ja = new Set(cidsExt[ci].map(function (o) { return semAcento(o.nome); }));
+        todosBairros(Number(ci)).forEach(function (b) {
+          if (ja.has(semAcento(b.nome))) return;
+          pinta(L.polygon(b.g.r.map(function (r) { return [r.map(function (p) { return [p[1], p[0]]; })]; })), null, b.nome, nomeCid, [null, null, b.g.r[0][0][0], b.g.r[0][0][1]]);
+        });
+        cidsExt[ci].forEach(function (o) {
+          const g = bairroExterno(Number(ci), o.nome).g;
+          if (!g) return;
+          const c2 = g.t === 'P' ? [null, null, g.c[0], g.c[1]] : [null, null, g.r[0][0][0], g.r[0][0][1]];
+          const layer = g.t === 'P' ? L.circle([g.c[1], g.c[0]], { radius: 450 }) : L.polygon(g.r.map(function (r) { return [r.map(function (p) { return [p[1], p[0]]; })]; }));
+          pinta(layer, o, o.nome, nomeCid, c2);
+        });
+      });
+      if (bb && bb.isValid()) bounds = bb;
+    }
 
     // bairros embutidos (Fortaleza)
     Object.keys(hist ? {} : bai).forEach(function (c) {
@@ -1993,18 +2065,18 @@ function formatarLinhaVeiculo(l) {
     lojas.forEach(function (l) {
       const m = L.marker([l.lat, l.lng], { icon: marcadorLoja(l, M), title: (l.n ? l.n + ' - ' : '') + l.nome, riseOnHover: true });
       m.addTo(C.lojas);
-      cresce(L.latLngBounds([[l.lat, l.lng], [l.lat, l.lng]]));
+      if (!nivelB) cresce(L.latLngBounds([[l.lat, l.lng], [l.lat, l.lng]]));
     });
 
     ctx.ajustar(bounds);
     const ativas = new Set(Array.from(cid).concat(Array.from(parcial))).size;
     const leg = el.querySelector('.leg'), tt = el.querySelector('.tt');
     if (hist) {
-      tt.textContent = 'Cidades mais atendidas';
+      tt.textContent = nivelB ? 'Bairros mais atendidos' : 'Cidades mais atendidas';
       leg.innerHTML = FAIXAS.map(function (f, k) {
         const nome = k === 0 ? 'Nenhuma' : k === 1 ? 'Pouca' : k === 2 ? 'Média' : 'Muita';
         return '<span class="esc"><i style="background:' + f.cor + '"></i>' + nome + '</span>';
-      }).join('') + '<span class="nota">últimos ' + ((tela.mapa.historico || {}).dias || 30) + ' dias · máx. ' + (maxN > 1 || Object.keys(cont).length ? maxN : 0) + '</span>';
+      }).join('') + '<span class="nota">' + (nivelB ? 'por bairro · ' : '') + 'últimos ' + ((tela.mapa.historico || {}).dias || 30) + ' dias · máx. ' + maxLeg + '</span>';
     } else {
       tt.textContent = M.tituloPainel || 'Cidades atendidas hoje';
       leg.innerHTML = '<span class="v"><i></i>Com carro rodando <b class="nv">' + ativas + '</b></span><span class="r"><i></i>Sem carro <b class="nr">' + Math.max(0, visivel.size - ativas) + '</b></span>';

@@ -942,6 +942,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const CFG = {
     // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
     apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
+    simularDados: true,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
     modoTeste: true,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
     rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
     pausaMinutos: 10,         // o botão de pausa solta sozinho depois desse tempo
@@ -1168,6 +1169,73 @@ svg.leaflet-image-layer.leaflet-interactive path {
   let jaPediu = false;
 
   function bloquear(sim) { document.body.classList.toggle('bloqueado', !!sim); }
+
+
+  // ---------- MODO SIMULAÇÃO (CFG.simularDados) ----------
+  function dadosSimulados() {
+    let s = 12345; const rnd = function () { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const pick = function (a) { return a[Math.floor(rnd() * a.length)]; };
+    const nomes = ['Ana Lima','Bruno Costa','Caio Reis','Davi Nunes','Edu Rocha','Fabio Melo','Gil Souza','Hugo Alves','Iara Dias','João Paulo','Kleber Lima','Luan Pires','Marcos Vieira','Nilton Cruz','Otávio Braga','Paulo Neri','Rogério Abreu','Sandro Lopes','Tiago Brito','Vitor Maia'];
+    const modelos = ['Uno','Fiorino','Accelo (6)','Accelo (8)','HR (10)','Cargo (12)','Strada','Saveiro'];
+    const estrelas = function () { return { i: 'stars', estrelas: 2 + Math.floor(rnd() * 4), max: 5 }; };
+    const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
+    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: veic(pre), linhas: [{ i: 'truck', t: pick(modelos) }, estrelas()] }); return r; };
+    const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [] }); return r; };
+    const itensRota = function (pre, qtd, off, tipo, locais, saida) {
+      const r = [];
+      for (let i = 0; i < qtd; i++) {
+        const l = [{ i: 'truck', b: veic(pre), t: pick(modelos) }, { i: 'clock', t: 'Saída' + (saida ? ' prevista: ' : ': ') + ('0' + (6 + Math.floor(rnd() * 9))).slice(-2) + ':' + pick(['00','15','30','45']) }];
+        if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
+        l.push({ i: 'route', t: tipo });
+        r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
+      }
+      return r;
+    };
+    const col = function (id, icone, titulo, itens) { return { id: id, icone: icone, titulo: titulo, itens: itens }; };
+    const logistica = [
+      col('veiculos', 'check', 'Veículos disponíveis', itensVeic('LOG', 7)),
+      col('motoristas', 'user', 'Motoristas disponíveis', itensMot(6, 0)),
+      col('carregando', 'box', 'Carregando', itensRota('LOG', 4, 6, 'Entregas', null, true)),
+      col('emrota', 'truck', 'Em rota', itensRota('LOG', 9, 10, 'Entregas', ['Caucaia, Maracanaú','Pacatuba','Sobral','Juazeiro do Norte','Aquiraz, Eusébio'])),
+      col('retornando', 'back', 'Retornando', itensRota('LOG', 3, 3, 'Abastecimento', ['Retornando ao CD']))
+    ];
+    const ativas = ['Sobral','Caucaia','Aldeota - Fortaleza','Messejana - Fortaleza','Juazeiro do Norte','Teresina'];
+    const divulgacao = [
+      col('veiculos', 'check', 'Veículos disponíveis', itensVeic('DIV', 4)),
+      col('motoristas', 'user', 'Motoristas disponíveis', itensMot(3, 12)),
+      col('emrota', 'truck', 'Em rota', itensRota('DIV', 5, 15, 'Divulgação', ['Sobral, Caucaia','Aldeota - Fortaleza','Juazeiro do Norte','Messejana - Fortaleza','Teresina']))
+    ];
+    const hoje = new Date();
+    const dia = function (atras) { const d = new Date(hoje.getTime() - atras * 86400000); return '' + d.getFullYear() + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2); };
+    const itens = [
+      ['Fortaleza', 14, 0], ['Caucaia', 9, 1], ['Sobral', 12, 0], ['Juazeiro do Norte', 6, 2], ['Crato', 2, 8], ['Maracanaú', 4, 3], ['Teresina', 7, 0],
+      ['Aquiraz', 1, 20], ['Eusébio', 3, 5], ['Pacatuba', 0, 45], ['Itapajé', 1, 25], ['Barbalha', 5, 4], ['Parnaíba', 2, 12], ['Piripiri', 0, 60],
+      ['Aldeota - Fortaleza', 9, 0], ['Messejana - Fortaleza', 6, 0], ['Bom Jardim - Fortaleza', 3, 6], ['Jangurussu - Fortaleza', 5, 2], ['Meireles - Fortaleza', 11, 1],
+      ['Centro - Fortaleza', 2, 9], ['Barra do Ceará - Fortaleza', 1, 18], ['Mondubim - Fortaleza', 4, 3]
+    ].map(function (x) { return { l: x[0], n: x[1], u: dia(x[2]) }; });
+    const lojas = [
+      { n: '15', nome: 'Fortaleza', lat: -3.7319, lng: -38.5267, cd: false },
+      { n: '1', nome: 'CD Fortaleza', lat: -3.8300, lng: -38.5000, cd: true },
+      { n: '9', nome: 'Maracanaú', lat: -3.8767, lng: -38.6256, cd: false },
+      { n: '11', nome: 'Caucaia', lat: -3.7361, lng: -38.6531, cd: false },
+      { n: '23', nome: 'Sobral', lat: -3.6890, lng: -40.3482, cd: false },
+      { n: '38', nome: 'CD Juazeiro Do Norte', lat: -7.2131, lng: -39.3153, cd: true },
+      { n: '10', nome: 'Crato', lat: -7.2297, lng: -39.4108, cd: false },
+      { n: '31', nome: 'Barbalha', lat: -7.3019, lng: -39.3036, cd: false },
+      { n: '40', nome: 'Teresina', lat: -5.0892, lng: -42.8019, cd: false },
+      { n: '41', nome: 'Parnaíba', lat: -2.9055, lng: -41.7767, cd: false }
+    ];
+    const d = new Date();
+    return {
+      hora: ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2),
+      colunas: logistica,
+      telas: [
+        { id: 'logistica', colunas: logistica },
+        { id: 'divulgacao', colunas: divulgacao, mapa: { chaveMapa: '', ativas: ativas, lojas: lojas, historico: { dias: 30, itens: itens } } }
+      ]
+    };
+  }
+  function simulando() { return !!CFG.simularDados || /[#&?]simular\b/.test(location.hash + location.search); }
 
   function chamarApi(params) {
     return new Promise(function (resolve, reject) {
@@ -2195,6 +2263,12 @@ function formatarLinhaVeiculo(l) {
   function agendar() { clearTimeout(timerAtualizar); timerAtualizar = setTimeout(atualizar, CFG.atualizarMs); }
 
   function atualizar() {
+    if (simulando()) {
+      bloquear(false);
+      receber(dadosSimulados());
+      rodape('SIMULAÇÃO: dados fictícios · ' + horaAgora());
+      return agendar();
+    }
     if (!chave) chave = lerChave();
     if (!chave && !jaPediu) {
       jaPediu = true;

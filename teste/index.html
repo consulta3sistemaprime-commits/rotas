@@ -95,7 +95,9 @@
   .painel-mapa .nl { font-size: 13px; font-weight: 700; fill: #3b2410; paint-order: stroke; stroke: #fff; stroke-width: 3px; text-anchor: middle; pointer-events: none; }
   .painel-mapa .todos text { font-size: calc(9px / var(--z, 1)); fill: rgba(40,10,10,.75); text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: rgba(255,255,255,.6); stroke-width: calc(2px / var(--z, 1)); }
   .painel-mapa .m { vector-effect: non-scaling-stroke; }
-  .painel-mapa .inset { position: absolute; left: .6rem; top: .6rem; width: 40%; background: rgba(255,255,255,.94); border: 1px solid var(--borda);
+  .painel-mapa .insets { position: absolute; left: .6rem; top: .6rem; width: 34%; display: flex; flex-direction: column; gap: .5rem; z-index: 1; pointer-events: none; }
+  .painel-mapa .m.oculta { display: none; }
+  .painel-mapa .inset { pointer-events: auto; width: 100%; background: rgba(255,255,255,.94); border: 1px solid var(--borda);
     border-radius: .5rem; padding: .35rem .45rem; box-shadow: 0 2px 8px rgba(0,0,0,.18); z-index: 1; }
   .painel-mapa .inset[hidden] { display: none; }
   .painel-mapa .inset .it { font-size: .95rem; font-weight: 800; margin-bottom: .2rem; }
@@ -332,8 +334,9 @@
       corInativa: '#e8736f',     // cidade sem carro rodando
       fonteCidade: 20,           // tamanho do nome das cidades ativas no mapa
       fonteEstado: 26,
-      larguraRelativa: 1.7,      // largura do mapa comparada a uma coluna (1 = igual)
+      larguraRelativa: 2.2,      // largura do mapa comparada a uma coluna (1 = igual)
       tituloPainel: 'Cidades atendidas hoje',
+      soCidadesComLoja: true,    // mostra só as cidades que têm loja (cidade com carro rodando aparece mesmo sem loja)
       mostrarLojas: true,
       iconeLoja: '',             // link de um PNG para as lojas (vazio = pino padrão)
       iconeCD: '',               // link de um PNG para os CDs (lojas cujo nome começa com "CD"); vazio = usa iconeLoja
@@ -343,7 +346,7 @@
       corCD: '#1d4ed8',          // cor do pino padrão dos CDs
       zoomNomeLoja: 3,           // a partir deste zoom aparece o nome das lojas
       zoomNomeCidades: 5,        // a partir deste zoom aparece o nome de todas as cidades
-      zoomMaximo: 14,
+      zoomMaximo: 40,
       pausarAoInteragir: true,   // mexer no mapa pausa a troca de telas (solta sozinho após pausaMinutos)
       resetarSegundos: 120,      // sem mexer no mapa por esse tempo, ele volta ao zoom inicial
       fonteBairro: 56,
@@ -817,7 +820,7 @@ function formatarLinhaVeiculo(l) {
 
   // "Sobral", "Sobral - CE", "Bom Jardim - Fortaleza" (bairro - cidade)  ->  { cid: [idx...], bai: [{c:'fortaleza', i:idx}] }
   function resolverLocal(txt) {
-    const r = { cid: [], bai: [] };
+    const r = { cid: [], bai: [], ext: [] };
     const partes = String(txt).split(/\s+[-–]\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
     if (partes.length >= 2) {
       const b = partes[partes.length - 1], a = partes.slice(0, -1).join(' - ');
@@ -825,6 +828,8 @@ function formatarLinhaVeiculo(l) {
       const cb = semAcento(b), ca = semAcento(a);
       if (BAIRRO_IDX[cb] && BAIRRO_IDX[cb][ca] !== undefined) { r.bai.push({ c: cb, i: BAIRRO_IDX[cb][ca] }); return r; }
       if (BAIRRO_IDX[ca] && BAIRRO_IDX[ca][cb] !== undefined) { r.bai.push({ c: ca, i: BAIRRO_IDX[ca][cb] }); return r; }
+      const cb2 = indicesCidade(b);
+      if (cb2.length && !indicesCidade(a).length) { r.ext.push({ cidade: cb2[0], nome: a }); return r; }   // "Acaracuzinho - Maracanaú"
       r.cid = indicesCidade(a);
       if (!r.cid.length) r.cid = indicesCidade(b);
       return r;
@@ -835,6 +840,75 @@ function formatarLinhaVeiculo(l) {
       Object.keys(BAIRRO_IDX).forEach(function (c) { if (BAIRRO_IDX[c][n] !== undefined) r.bai.push({ c: c, i: BAIRRO_IDX[c][n] }); });
     }
     return r;
+  }
+
+  /* bairros de cidades que não estão embutidas: busca o contorno no OpenStreetMap (Nominatim) uma vez e guarda no navegador */
+  const BC_CHAVE = 'painel_bairros_v1';
+  let bcache = {};
+  try { bcache = JSON.parse(localStorage.getItem(BC_CHAVE) || '{}') || {}; } catch (e) { bcache = {}; }
+  const bfila = [], bpend = new Set();
+  let bocupado = false;
+  function salvarBcache() { try { localStorage.setItem(BC_CHAVE, JSON.stringify(bcache)); } catch (e) {} }
+
+  function dp2(p, e) {
+    if (p.length < 3) return p;
+    const a = p[0], b = p[p.length - 1], dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+    let md = -1, mi = 0;
+    for (let i = 1; i < p.length - 1; i++) {
+      const q = p[i], d = L ? Math.abs(dy * q[0] - dx * q[1] + b[0] * a[1] - b[1] * a[0]) / L : Math.hypot(q[0] - a[0], q[1] - a[1]);
+      if (d > md) { md = d; mi = i; }
+    }
+    return md > e ? dp2(p.slice(0, mi + 1), e).slice(0, -1).concat(dp2(p.slice(mi), e)) : [a, b];
+  }
+  function geomSimples(g) {
+    if (!g) return null;
+    if (g.type === 'Point') return { t: 'P', c: [+g.coordinates[0].toFixed(5), +g.coordinates[1].toFixed(5)] };
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : null;
+    if (!polys) return null;
+    const rings = [];
+    polys.forEach(function (poly) {
+      const r = poly[0];
+      const s = dp2(r, 0.00003).map(function (p) { return [+p[0].toFixed(5), +p[1].toFixed(5)]; });
+      if (s.length >= 4) rings.push(s);
+    });
+    return rings.length ? { t: 'R', r: rings } : null;
+  }
+  function centroCidade(i) {
+    const c = MAPA_DADOS.m[i], p = MAPA_DADOS.p;
+    return { lon: c[2] / (p.k * p.S) + p.lo0, lat: p.la1 - c[3] / p.S };
+  }
+  function bairroExterno(cidIdx, nome) {
+    const c = MAPA_DADOS.m[cidIdx];
+    const key = semAcento(nome) + '|' + semAcento(c[0]) + '|' + c[1];
+    const e = bcache[key];
+    if (e && (e.g || Date.now() - e.t < 86400000)) return { key: key, g: e.g };
+    if (!bpend.has(key)) { bpend.add(key); bfila.push({ key: key, nome: nome, cid: cidIdx }); setTimeout(rodarFila, 50); }
+    return { key: key, g: undefined };
+  }
+  function rodarFila() {
+    if (bocupado || !bfila.length) return;
+    bocupado = true;
+    const it = bfila.shift(), c = MAPA_DADOS.m[it.cid], ctr = centroCidade(it.cid);
+    const uf = c[1] === 'CE' ? 'Ceará' : 'Piauí';
+    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&polygon_geojson=1&polygon_threshold=0.0001&countrycodes=br&accept-language=pt-BR&q=' +
+      encodeURIComponent(it.nome + ', ' + c[0] + ', ' + uf + ', Brasil');
+    fetch(url).then(function (r) { return r.json(); }).then(function (arr) {
+      let g = null;
+      (arr || []).some(function (x) {
+        const perto = Math.abs(parseFloat(x.lat) - ctr.lat) < 0.35 && Math.abs(parseFloat(x.lon) - ctr.lon) < 0.35;
+        const sg = perto ? geomSimples(x.geojson) : null;
+        if (sg) { g = sg; return true; }
+        return false;
+      });
+      return g;
+    }).catch(function () { return null; }).then(function (g) {
+      bcache[it.key] = { g: g, t: Date.now() };
+      salvarBcache();
+      bpend.delete(it.key);
+      setTimeout(function () { bocupado = false; rodarFila(); }, 1200);
+      const el = document.getElementById('c-mapa');
+      if (el && dados && dados.telas[telaIdx] && dados.telas[telaIdx].mapa) { el.dataset.sig = ''; atualizarMapa(dados.telas[telaIdx]); }
+    });
   }
 
   const NS = 'http://www.w3.org/2000/svg';
@@ -868,11 +942,10 @@ function formatarLinhaVeiculo(l) {
       '<defs><pattern id="hachura" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">' +
       '<rect width="9" height="9" fill="' + (M.corInativa || '#e8736f') + '"/><rect width="4.5" height="9" fill="' + (M.corAtiva || '#22a06b') + '"/></pattern></defs>';
     MP.m.forEach(function (c, i) {
-      if (c[4]) svg += '<path class="m" data-i="' + i + '" d="' + c[4] + '"><title>' + esc(c[0]) + '</title></path>';
-      else svg += '<circle class="m" data-i="' + i + '" cx="' + c[2] + '" cy="' + c[3] + '" r="4"><title>' + esc(c[0]) + '</title></circle>';
+      if (c[4]) svg += '<path class="m oculta" data-i="' + i + '" d="' + c[4] + '"><title>' + esc(c[0]) + '</title></path>';
+      else svg += '<circle class="m oculta" data-i="' + i + '" cx="' + c[2] + '" cy="' + c[3] + '" r="4"><title>' + esc(c[0]) + '</title></circle>';
     });
-    svg += '<text class="uf" x="' + Math.round(MP.w * 0.82) + '" y="' + Math.round(MP.h * 0.07) + '">CEARÁ</text>' +
-           '<text class="uf" x="' + Math.round(MP.w * 0.80) + '" y="' + Math.round(MP.h * 0.82) + '">PIAUÍ</text>' +
+    svg += '<text class="uf uf-ce" x="0" y="0">CEARÁ</text><text class="uf uf-pi" x="0" y="0">PIAUÍ</text>' +
            '<g class="todos"></g><g class="aneis"></g><g class="rotulos"></g><g class="lojas"></g></svg>';
     el.innerHTML = '<div class="cab"><span class="t"><span class="hic">' + icone('pin') + '</span><span class="tt"></span></span>' +
       '<span class="leg"><span class="v"><i></i>Com carro rodando <b class="nv">0</b></span><span class="r"><i></i>Sem carro <b class="nr">0</b></span></span></div>' +
@@ -884,42 +957,47 @@ function formatarLinhaVeiculo(l) {
     grade.appendChild(el);
 
     const sv = el.querySelector('svg.mapa');
+    const base = { x: 0, y: 0, w: MP.w, h: MP.h };
     const cam = { x: 0, y: 0, w: MP.w, h: MP.h };
-    let tReset = null;
-    const zmax = Number(M.zoomMaximo) || 14;
+    let tReset = null, mexeu = false;
+    const zmax = Number(M.zoomMaximo) || 40;
 
     function aplicar() {
-      cam.w = Math.min(MP.w, Math.max(MP.w / zmax, cam.w));
+      cam.w = Math.min(MP.w, Math.max(base.w / zmax, cam.w));
       cam.h = cam.w * MP.h / MP.w;
       const mx = MP.w * 0.04, my = MP.h * 0.04;
       cam.x = Math.min(Math.max(cam.x, -mx), MP.w + mx - cam.w);
       cam.y = Math.min(Math.max(cam.y, -my), MP.h + my - cam.h);
-      if (cam.w >= MP.w) { cam.x = 0; cam.y = 0; }
-      const z = MP.w / cam.w;
+      const z = MP.w / cam.w, zr = base.w / cam.w;
       sv.setAttribute('viewBox', cam.x.toFixed(1) + ' ' + cam.y.toFixed(1) + ' ' + cam.w.toFixed(1) + ' ' + cam.h.toFixed(1));
       sv.style.setProperty('--z', z.toFixed(3));
-      sv.classList.toggle('z-lojas', z >= (Number(M.zoomNomeLoja) || 3));
-      sv.classList.toggle('z-todos', z >= (Number(M.zoomNomeCidades) || 5));
-      if (z >= (Number(M.zoomNomeCidades) || 5) && !sv.querySelector('.todos').firstChild) {
-        sv.querySelector('.todos').innerHTML = MP.m.map(function (c) { return '<text x="' + c[2] + '" y="' + c[3] + '">' + esc(c[0]) + '</text>'; }).join('');
+      sv.classList.toggle('z-lojas', zr >= (Number(M.zoomNomeLoja) || 3));
+      const todos = zr >= (Number(M.zoomNomeCidades) || 5);
+      sv.classList.toggle('z-todos', todos);
+      if (todos && !sv.querySelector('.todos').firstChild) {
+        sv.querySelector('.todos').innerHTML = MP.m.map(function (c, i) {
+          return visivel.has(i) ? '<text x="' + c[2] + '" y="' + c[3] + '">' + esc(c[0]) + '</text>' : '';
+        }).join('');
       }
       sv.querySelectorAll('.fix').forEach(function (g) {
         g.setAttribute('transform', 'translate(' + g.dataset.x + ' ' + g.dataset.y + ') scale(' + (1 / z).toFixed(4) + ')');
       });
     }
+    let visivel = new Set();
     function ponto(ev) {
       const m = sv.getScreenCTM(); if (!m) return { x: 0, y: 0 };
       const p = sv.createSVGPoint(); p.x = ev.clientX; p.y = ev.clientY;
       const q = p.matrixTransform(m.inverse()); return { x: q.x, y: q.y };
     }
     function zoomEm(p, f) {
-      const nw = Math.min(MP.w, Math.max(MP.w / zmax, cam.w / f));
+      const nw = Math.min(MP.w, Math.max(base.w / zmax, cam.w / f));
       const r = nw / cam.w;
       cam.x = p.x - (p.x - cam.x) * r; cam.y = p.y - (p.y - cam.y) * r; cam.w = nw;
       aplicar();
     }
-    function resetar() { cam.x = 0; cam.y = 0; cam.w = MP.w; aplicar(); }
+    function resetar() { mexeu = false; cam.x = base.x; cam.y = base.y; cam.w = base.w; aplicar(); }
     function interagiu() {
+      mexeu = true;
       if (M.pausarAoInteragir !== false && !pausado) definirPausa(true);
       clearTimeout(tReset);
       const seg = Number(M.resetarSegundos) || 0;
@@ -927,7 +1005,7 @@ function formatarLinhaVeiculo(l) {
     }
     sv.addEventListener('wheel', function (e) {
       e.preventDefault(); interagiu();
-      zoomEm(ponto(e), Math.exp(-e.deltaY * 0.0016));
+      zoomEm(ponto(e), Math.exp(-e.deltaY * 0.0026));
     }, { passive: false });
     const dedos = new Map();
     let dist0 = 0;
@@ -955,18 +1033,90 @@ function formatarLinhaVeiculo(l) {
     });
     function soltou(e) { dedos.delete(e.pointerId); dist0 = 0; if (!dedos.size) sv.classList.remove('arrastando'); }
     sv.addEventListener('pointerup', soltou); sv.addEventListener('pointercancel', soltou);
-    sv.addEventListener('dblclick', function (e) { interagiu(); zoomEm(ponto(e), 2); });
+    sv.addEventListener('dblclick', function (e) { interagiu(); zoomEm(ponto(e), 2.2); });
     el.querySelector('.zoombtn').addEventListener('click', function (e) {
       const b = e.target.closest('button'); if (!b) return;
       interagiu();
       if (b.dataset.z === 'reset') return resetar();
-      zoomEm({ x: cam.x + cam.w / 2, y: cam.y + cam.h / 2 }, b.dataset.z === 'in' ? 1.6 : 1 / 1.6);
+      zoomEm({ x: cam.x + cam.w / 2, y: cam.y + cam.h / 2 }, b.dataset.z === 'in' ? 2 : 0.5);
     });
-    mapaCtx = { el: el, sv: sv, aplicar: aplicar };
+    // enquadra o mapa nas cidades visíveis (não mexe se a pessoa estiver com o mapa em uso)
+    function enquadrar(box) {
+      if (!box) { base.x = 0; base.y = 0; base.w = MP.w; base.h = MP.h; }
+      else {
+        const pad = 1.12;
+        const w = Math.max((box.x1 - box.x0) * pad, (box.y1 - box.y0) * pad * MP.w / MP.h, MP.w * 0.08);
+        base.w = Math.min(w, MP.w); base.h = base.w * MP.h / MP.w;
+        base.x = (box.x0 + box.x1) / 2 - base.w / 2; base.y = (box.y0 + box.y1) / 2 - base.h / 2;
+      }
+      if (!mexeu) { cam.x = base.x; cam.y = base.y; cam.w = base.w; }
+      aplicar();
+    }
+    mapaCtx = { el: el, sv: sv, aplicar: aplicar, enquadrar: enquadrar, setVisivel: function (v) { visivel = v; sv.querySelector('.todos').innerHTML = ''; }, lojaCidade: {} };
     return el;
   }
 
   function projetar(p, lat, lng) { return { x: (lng - p.lo0) * p.k * p.S, y: (p.la1 - lat) * p.S }; }
+
+  // município onde está cada loja (usa o desenho do mapa; se cair fora, pega o centro mais próximo)
+  function cidadeDaLoja(sv, q) {
+    const MP = MAPA_DADOS;
+    const pt = sv.createSVGPoint(); pt.x = q.x; pt.y = q.y;
+    const ps = sv.querySelectorAll('.m');
+    for (let k = 0; k < ps.length; k++) {
+      const p = ps[k];
+      if (p.tagName === 'path' && p.isPointInFill && p.isPointInFill(pt)) return Number(p.dataset.i);
+    }
+    let best = -1, bd = 1e9;
+    MP.m.forEach(function (c, i) { const d = Math.hypot(c[2] - q.x, c[3] - q.y); if (d < bd) { bd = d; best = i; } });
+    return bd < 40 ? best : -1;
+  }
+
+  function insetExterno(nomeCidade, itens, lojas) {
+    // itens: [{nome, g}] com g já simplificado ({t:'R', r:[anéis lon/lat]} ou {t:'P', c:[lon,lat]})
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    const grow = function (lon, lat) { x0 = Math.min(x0, lon); x1 = Math.max(x1, lon); y0 = Math.min(y0, lat); y1 = Math.max(y1, lat); };
+    itens.forEach(function (it) {
+      if (it.g.t === 'P') { grow(it.g.c[0] - 0.01, it.g.c[1] - 0.01); grow(it.g.c[0] + 0.01, it.g.c[1] + 0.01); }
+      else it.g.r.forEach(function (r) { r.forEach(function (p) { grow(p[0], p[1]); }); });
+    });
+    const kx = Math.cos((y0 + y1) / 2 * Math.PI / 180);
+    const spanX = Math.max((x1 - x0) * kx, 0.012), spanY = Math.max(y1 - y0, 0.012);
+    const mg = 0.18, sc = 1000 / (spanX * (1 + 2 * mg));
+    const ox = x0 - spanX / kx * mg, oy = y1 + spanY * mg;
+    const W = 1000, H = Math.round(spanY * (1 + 2 * mg) * sc);
+    const X = function (lon) { return ((lon - ox) * kx * sc); }, Y = function (lat) { return ((oy - lat) * sc); };
+    let s = '<svg viewBox="0 0 ' + W + ' ' + H + '">';
+    let lab = '';
+    itens.forEach(function (it) {
+      if (it.g.t === 'P') {
+        const cx = X(it.g.c[0]).toFixed(0), cy = Y(it.g.c[1]).toFixed(0);
+        s += '<circle class="m on" cx="' + cx + '" cy="' + cy + '" r="22"><title>' + esc(it.nome) + '</title></circle>';
+        lab += '<text class="rot" x="' + cx + '" y="' + (Number(cy) - 34) + '">' + esc(it.nome) + '</text>';
+        return;
+      }
+      let d = '', bx0 = 1e9, bx1 = -1e9, by0 = 1e9, by1 = -1e9;
+      it.g.r.forEach(function (r) {
+        r.forEach(function (p, i) {
+          const x = X(p[0]), y = Y(p[1]);
+          d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+          bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); by0 = Math.min(by0, y); by1 = Math.max(by1, y);
+        });
+        d += 'z';
+      });
+      s += '<path class="m on" d="' + d + '"><title>' + esc(it.nome) + '</title></path>';
+      lab += '<text class="rot" x="' + ((bx0 + bx1) / 2).toFixed(0) + '" y="' + ((by0 + by1) / 2).toFixed(0) + '">' + esc(it.nome) + '</text>';
+    });
+    (lojas || []).forEach(function (l) {
+      const x = X(l.lng), y = Y(l.lat);
+      if (x >= 0 && y >= 0 && x <= W && y <= H) s += '<circle cx="' + x.toFixed(0) + '" cy="' + y.toFixed(0) + '" r="11" fill="' + ((CFG.mapa || {}).corLoja || '#4a2c10') + '" stroke="#fff" stroke-width="3"/>';
+    });
+    s += lab + '</svg>';
+    const d = document.createElement('div');
+    d.className = 'inset';
+    d.innerHTML = '<div class="it">' + esc(nomeCidade) + ' · bairros</div>' + s;
+    return d;
+  }
 
   function atualizarMapa(tela) {
     const grade = document.getElementById('grade');
@@ -974,31 +1124,71 @@ function formatarLinhaVeiculo(l) {
     if (!el) el = montarMapa(grade);
     const M = CFG.mapa || {};
     const MP = MAPA_DADOS;
+    const sv = mapaCtx.sv;
 
     const cid = new Set();            // cidades inteiras ativas
-    const bai = {};                   // cidade -> Set de bairros ativos
+    const bai = {};                   // cidade (embutida) -> Set de bairros ativos
+    const ext = {};                   // cidade idx -> [{nome, g}] (bairros buscados no OpenStreetMap)
+    const semContorno = {};           // cidade idx -> [nomes de bairro sem contorno]
+    const parcial = new Set();        // cidades com só alguns bairros ativos
     (tela.mapa.ativas || []).forEach(function (nome) {
       const r = resolverLocal(nome);
       r.cid.forEach(function (i) { cid.add(i); });
       r.bai.forEach(function (b) { (bai[b.c] = bai[b.c] || new Set()).add(b.i); });
+      r.ext.forEach(function (x) {
+        const b = bairroExterno(x.cidade, x.nome);
+        parcial.add(x.cidade);
+        if (b.g) (ext[x.cidade] = ext[x.cidade] || []).push({ nome: x.nome, g: b.g });
+        else (semContorno[x.cidade] = semContorno[x.cidade] || []).push(x.nome);
+      });
     });
-    const parcial = new Set();        // cidades com só alguns bairros ativos
-    Object.keys(bai).forEach(function (c) {
-      (MAPA_IDX[c] || []).forEach(function (i) { if (!cid.has(i)) parcial.add(i); });
-    });
+    Object.keys(bai).forEach(function (c) { (MAPA_IDX[c] || []).forEach(function (i) { parcial.add(i); }); });
+    cid.forEach(function (i) { parcial.delete(i); });
+
     const lojas = (M.mostrarLojas === false) ? [] : (tela.mapa.lojas || []);
     const sig = JSON.stringify([Array.from(cid).sort(), Array.from(parcial).sort(),
-      Object.keys(bai).map(function (c) { return [c, Array.from(bai[c]).sort()]; }), lojas]);
+      Object.keys(bai).map(function (c) { return [c, Array.from(bai[c]).sort()]; }), lojas, ext, semContorno]);
     if (el.dataset.sig === sig) return;
     el.dataset.sig = sig;
 
-    el.querySelectorAll('svg.mapa .m').forEach(function (p) {
-      const i = Number(p.dataset.i);
+    // quais municípios aparecem: onde tem loja + onde tem carro rodando hoje
+    const comLoja = new Set();
+    lojas.forEach(function (l) {
+      const k = l.lat + ',' + l.lng;
+      if (mapaCtx.lojaCidade[k] === undefined) mapaCtx.lojaCidade[k] = cidadeDaLoja(sv, projetar(MP.p, l.lat, l.lng));
+      if (mapaCtx.lojaCidade[k] >= 0) comLoja.add(mapaCtx.lojaCidade[k]);
+    });
+    const soLoja = M.soCidadesComLoja !== false && comLoja.size > 0;
+    const visivel = new Set();
+    MP.m.forEach(function (c, i) { if (!soLoja || comLoja.has(i) || cid.has(i) || parcial.has(i)) visivel.add(i); });
+    mapaCtx.setVisivel(visivel);
+
+    let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+    const somaUF = { CE: [0, 0, 0], PI: [0, 0, 0] };
+    sv.querySelectorAll('.m').forEach(function (p) {
+      const i = Number(p.dataset.i), v = visivel.has(i);
+      p.classList.toggle('oculta', !v);
       p.classList.toggle('on', cid.has(i));
       p.classList.toggle('parc', parcial.has(i));
+      if (v) {
+        const b = p.getBBox();
+        bx0 = Math.min(bx0, b.x); by0 = Math.min(by0, b.y); bx1 = Math.max(bx1, b.x + b.width); by1 = Math.max(by1, b.y + b.height);
+        const u = somaUF[MP.m[i][1]]; u[0] += MP.m[i][2]; u[1] += MP.m[i][3]; u[2]++;
+      }
     });
+    ['CE', 'PI'].forEach(function (uf) {
+      const t = sv.querySelector('.uf-' + uf.toLowerCase()), u = somaUF[uf];
+      t.style.display = u[2] ? '' : 'none';
+      if (u[2]) { t.setAttribute('x', (u[0] / u[2]).toFixed(0)); t.setAttribute('y', (u[1] / u[2]).toFixed(0)); }
+    });
+    mapaCtx.enquadrar(bx1 > bx0 ? { x0: bx0, y0: by0, x1: bx1, y1: by1 } : null);
+
     const rot = [];
     cid.forEach(function (i) { const c = MP.m[i]; rot.push('<text class="rot" x="' + c[2] + '" y="' + c[3] + '">' + esc(c[0]) + '</text>'); });
+    parcial.forEach(function (i) {
+      const c = MP.m[i], extra = (semContorno[i] || []).join(', ');
+      rot.push('<text class="rot" x="' + c[2] + '" y="' + c[3] + '">' + esc(c[0] + (extra ? ' (' + extra + ')' : '')) + '</text>');
+    });
     el.querySelector('.rotulos').innerHTML = rot.join('');
     el.querySelector('.aneis').innerHTML = Array.from(parcial).map(function (i) {
       const c = MP.m[i];
@@ -1011,7 +1201,7 @@ function formatarLinhaVeiculo(l) {
         marcadorLoja(l, M) + '<text class="nl" y="14">' + esc(l.nome) + '</text></g>';
     }).join('');
 
-    // detalhe dos bairros (ex.: Fortaleza)
+    // detalhe dos bairros: Fortaleza (contorno embutido) e qualquer outra cidade (contorno buscado no OpenStreetMap)
     const box = el.querySelector('.insets');
     box.innerHTML = '';
     Object.keys(bai).forEach(function (c) {
@@ -1030,11 +1220,13 @@ function formatarLinhaVeiculo(l) {
       d.innerHTML = '<div class="it">' + esc(B.nome) + ' · bairros</div>' + s;
       box.appendChild(d);
     });
+    Object.keys(ext).forEach(function (ci) { box.appendChild(insetExterno(MP.m[ci][0], ext[ci], lojas)); });
 
-    const totalAtivas = new Set(Array.from(cid).concat(Array.from(parcial))).size;
-    el.querySelector('.nv').textContent = totalAtivas;
-    el.querySelector('.nr').textContent = MP.m.length - totalAtivas;
-    if (mapaCtx) mapaCtx.aplicar();
+    const total = visivel.size;
+    const ativas = new Set(Array.from(cid).concat(Array.from(parcial))).size;
+    el.querySelector('.nv').textContent = ativas;
+    el.querySelector('.nr').textContent = Math.max(0, total - ativas);
+    mapaCtx.aplicar();
   }
 
   function receber(d) {

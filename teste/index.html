@@ -95,6 +95,12 @@
   .painel-mapa .modos button.on { background: #4a2c10; color: #fff; border-color: #4a2c10; }
   .painel-mapa .leg .esc i { width: 1.4rem; }
   .painel-mapa .leg .nota { font-weight: 600; opacity: .7; }
+  .rot-div span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 800; font-size: var(--fc, 16px); color: #0d3b27;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; pointer-events: none; }
+  .rot-div.rot-parcial span { color: #7a2b12; }
+  .leaflet-tooltip.rot-info { background: #fff; color: #222; border: 1px solid #aaa; box-shadow: 0 2px 8px rgba(0,0,0,.3); padding: .55rem .8rem; font-size: 1.05rem; line-height: 1.45; white-space: nowrap; }
+  .leaflet-tooltip.rot-info b { font-size: 1.15rem; }
+  .leaflet-tooltip.rot-info .pq { color: #666; }
   .leaflet-tooltip.rot-mapa { background: none; border: 0; box-shadow: none; padding: 0; font-weight: 800; color: #0d3b27; font-size: var(--fc, 16px);
     text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 6px #fff; white-space: nowrap; }
   .leaflet-tooltip.rot-mapa::before { display: none; }
@@ -991,7 +997,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     mapa: {
       corAtiva: '#22a06b',       // cidade/bairro com carro rodando hoje
-      corInativa: '#e8736f',     // cidade sem carro rodando
+      corInativa: '#FFD54F',     // COR DAS CIDADES SEM CARRO (e de "Nenhuma" em Mais atendidas). Troque o código hexa aqui.
       fonteCidade: 16,           // tamanho (px) do nome das cidades/bairros ativos
       larguraRelativa: 2.2,      // largura do mapa comparada a uma coluna (1 = igual)
       tituloPainel: 'Cidades atendidas hoje',
@@ -999,7 +1005,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       // 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png'  (colorido, com bairros e ruas)
       // 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png'            (cinza claro, mais limpo)
       // 'https://tile.openstreetmap.org/{z}/{x}/{y}.png' (usar subdomains não se aplica; OSM padrão)
-      tiles: '',
+      chaveMapa: 'cb1_5s6o_1_94523d2cef107b28b6838dfa',   // chave do CARTO (fundo do mapa)
+      tiles: '',                 // vazio = CARTO Voyager com a chave acima
       atribuicao: '',
       soCidadesComLoja: true,    // mostra só as cidades que têm loja (cidade com carro rodando aparece mesmo sem loja)
       mostrarLojas: true,
@@ -1679,6 +1686,34 @@ function formatarLinhaVeiculo(l) {
     return bd < 0.4 ? best : -1;
   }
 
+  /* população (Censo 2022, IBGE): buscada uma vez e guardada no navegador */
+  const POP_CHAVE = 'painel_pop_v1';
+  let popCache = {};
+  try { popCache = JSON.parse(localStorage.getItem(POP_CHAVE) || '{}') || {}; } catch (e) { popCache = {}; }
+  function carregarPopulacao() {
+    if (Object.keys(popCache).length > 300 || carregarPopulacao.feito) return;
+    carregarPopulacao.feito = true;
+    fetch('https://servicodados.ibge.gov.br/api/v3/agregados/4714/periodos/2022/variaveis/93?localidades=N6[N3[23,22]]')
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        const series = j[0].resultados[0].series;
+        series.forEach(function (s) {
+          const m = String(s.localidade.nome).match(/^(.*) - (CE|PI)$/);
+          if (!m) return;
+          const idx = (MAPA_IDX[semAcento(m[1])] || []).filter(function (i) { return MAPA_DADOS.m[i][1] === m[2]; })[0];
+          const v = parseInt(s.serie && (s.serie['2022'] || s.serie[Object.keys(s.serie)[0]]), 10);
+          if (idx !== undefined && v > 0) popCache[idx] = v;
+        });
+        try { localStorage.setItem(POP_CHAVE, JSON.stringify(popCache)); } catch (e) {}
+      }).catch(function () {});
+  }
+  const fmtData = function (ymd) { return ymd && ymd.length === 8 ? ymd.slice(6, 8) + '/' + ymd.slice(4, 6) + '/' + ymd.slice(0, 4) : ''; };
+  const escurecer = function (hex, f) {
+    const m = String(hex).replace('#', '').match(/^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+    if (!m) return '#777';
+    return '#' + [1, 2, 3].map(function (k) { return Math.round(parseInt(m[k], 16) * f).toString(16).padStart(2, '0'); }).join('');
+  };
+
   let mapaCtx = null;   // o mapa é criado uma vez e reaproveitado a cada volta da tela
 
   function marcadorLoja(l, M) {
@@ -1709,6 +1744,7 @@ function formatarLinhaVeiculo(l) {
       return mapaCtx.el;
     }
     const M = CFG.mapa || {};
+    carregarPopulacao();
     const el = document.createElement('div');
     el.className = 'painel-mapa col'; el.id = 'c-mapa';
     el.style.setProperty('--i', grade.children.length);
@@ -1729,7 +1765,8 @@ function formatarLinhaVeiculo(l) {
       maxZoom: Number(M.zoomMaximo) || 19, minZoom: 5, worldCopyJump: false
     });
     map.attributionControl.setPrefix(false);
-    L.tileLayer(M.tiles || 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const urlTiles = M.tiles || ('https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png' + (M.chaveMapa ? '?key=' + encodeURIComponent(M.chaveMapa) : ''));
+    L.tileLayer(urlTiles, {
       subdomains: 'abcd', maxZoom: 20, maxNativeZoom: 19,
       attribution: M.atribuicao || '&copy; OpenStreetMap &copy; CARTO'
     }).addTo(map);
@@ -1747,7 +1784,7 @@ function formatarLinhaVeiculo(l) {
     new Reset().addTo(map);
     map.setView([-5.2, -39.5], 7);
 
-    const camadas = { neutro: L.layerGroup().addTo(map), cid: L.layerGroup().addTo(map), bai: L.layerGroup().addTo(map), lojas: L.layerGroup().addTo(map) };
+    const camadas = { neutro: L.layerGroup().addTo(map), cid: L.layerGroup().addTo(map), bai: L.layerGroup().addTo(map), rot: L.layerGroup().addTo(map), lojas: L.layerGroup().addTo(map) };
     let tReset = null, mexeu = false, bounds = null;
     const ctx = { el: el, map: map, camadas: camadas, lojaCidade: {}, modo: 'hoje' };
     ctx.refazer = function () { el.dataset.sig = ''; const t = dados && dados.telas[telaIdx]; if (t && t.mapa) atualizarMapa(t); };
@@ -1794,7 +1831,7 @@ function formatarLinhaVeiculo(l) {
     const MP = MAPA_DADOS;
     if (!mapaCtx || !mapaCtx.camadas) return;
     const ctx = mapaCtx, C = ctx.camadas;
-    const corA = M.corAtiva || '#22a06b', corI = M.corInativa || '#e8736f';
+    const corA = M.corAtiva || '#22a06b', corI = M.corInativa || '#FFD54F';
 
     const cid = new Set(), bai = {}, ext = {}, semContorno = {}, parcial = new Set();
     (tela.mapa.ativas || []).forEach(function (nome) {
@@ -1834,7 +1871,7 @@ function formatarLinhaVeiculo(l) {
         const as = aneisDe(i);
         const est = { color: '#9aa4ab', weight: 0.7, fillColor: '#cfd6db', fillOpacity: 0.1 };
         const layer = as.length ? L.polygon(as.map(function (a) { return [a.p]; }), est) : L.circle([c[3], c[2]], Object.assign({ radius: 3500 }, est));
-        layer.bindTooltip(c[0], { sticky: true, className: 'rot-mapa rot-neutro' });
+        layer.bindTooltip(function () { return '<b>' + esc(c[0]) + '</b>' + (popCache[i] ? '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">(Censo 2022)</span>' : ''); }, { sticky: true, className: 'rot-info', opacity: 1 });
         layer.on('mouseover', function () { layer.setStyle({ fillOpacity: 0.3 }); });
         layer.on('mouseout', function () { layer.setStyle({ fillOpacity: 0.1 }); });
         layer.addTo(C.neutro);
@@ -1853,16 +1890,39 @@ function formatarLinhaVeiculo(l) {
     }
     const maxN = Math.max(1, Math.max.apply(null, Object.keys(cont).map(function (k) { return cont[k]; }).concat([0])));
     const FAIXAS = [
-      { nome: 'Nenhuma', cor: corI, borda: '#b8453f' },
-      { nome: 'Pouca', cor: M.corPouca || '#f6c445', borda: '#b98a0a' },
-      { nome: 'Média', cor: M.corMedia || '#8cc56b', borda: '#4f8a33' },
-      { nome: 'Muita', cor: M.corMuita || '#14804a', borda: '#0b4d2c' }
+      { nome: 'Nenhuma', cor: corI, borda: escurecer(corI, 0.7) },
+      { nome: 'Pouca', cor: M.corPouca || '#b7dfa0', borda: escurecer(M.corPouca || '#b7dfa0', 0.65) },
+      { nome: 'Média', cor: M.corMedia || '#5bb974', borda: escurecer(M.corMedia || '#5bb974', 0.65) },
+      { nome: 'Muita', cor: M.corMuita || '#14804a', borda: escurecer(M.corMuita || '#14804a', 0.6) }
     ];
     const faixa = function (n) { if (!n) return 0; const q = n / maxN; return q <= 1 / 3 ? 1 : q <= 2 / 3 ? 2 : 3; };
 
-    C.cid.clearLayers(); C.bai.clearLayers(); C.lojas.clearLayers();
+    C.cid.clearLayers(); C.bai.clearLayers(); C.rot.clearLayers(); C.lojas.clearLayers();
     let bounds = null;
     const cresce = function (b) { if (b && b.isValid()) bounds = bounds ? bounds.extend(b) : L.latLngBounds(b.getSouthWest(), b.getNorthEast()); };
+    // histórico por cidade para o texto do mouse: rotas nos últimos N dias e data da última divulgação
+    const info = {};
+    ((tela.mapa.historico || {}).itens || []).forEach(function (it) {
+      const r = resolverLocal(it.l);
+      const alvo = r.cid.concat(r.ext.map(function (x) { return x.cidade; }), r.bai.reduce(function (a, b) { return a.concat(MAPA_IDX[b.c] || []); }, []));
+      alvo.forEach(function (i) {
+        const o = info[i] = info[i] || { n: 0, u: '' };
+        o.n += it.n; if (it.u && it.u > o.u) o.u = it.u;
+      });
+    });
+    const dias = (tela.mapa.historico || {}).dias || 30;
+    const detalhe = function (i) {
+      const c = MP.m[i], o = info[i];
+      let t = '<b>' + esc(c[0]) + '</b>';
+      if (popCache[i]) t += '<br>População: ' + popCache[i].toLocaleString('pt-BR') + ' <span class="pq">(Censo 2022)</span>';
+      t += '<br>Rotas nos últimos ' + dias + ' dias: ' + (o ? o.n : 0);
+      t += '<br>Última divulgação: ' + (o && o.u ? fmtData(o.u) : 'sem registro');
+      return t;
+    };
+    const infoOpts = { sticky: true, className: 'rot-info', opacity: 1 };
+    const rotulo = function (c, txt, cls) {
+      L.marker([c[3], c[2]], { interactive: false, keyboard: false, icon: L.divIcon({ className: 'rot-div ' + (cls || ''), html: '<span>' + esc(txt) + '</span>', iconSize: [0, 0] }) }).addTo(C.rot);
+    };
     const tip = function (layer, txt, cls) { layer.bindTooltip(txt, { permanent: true, direction: 'center', className: 'rot-mapa ' + (cls || ''), opacity: 1 }); };
 
     // cidades
@@ -1876,21 +1936,22 @@ function formatarLinhaVeiculo(l) {
         const as0 = aneisDe(i);
         const lay = as0.length ? L.polygon(as0.map(function (a) { return [a.p]; }), est) : L.circle([c[3], c[2]], Object.assign({ radius: 3500 }, est));
         lay.addTo(C.cid);
-        if (n) tip(lay, c[0] + ' · ' + n); else lay.bindTooltip(c[0] + ' · 0', { sticky: true, className: 'rot-mapa' });
+        lay.bindTooltip(function () { return detalhe(i); }, infoOpts);
+        if (n) rotulo(c, c[0] + ' · ' + n);
         return;
       }
       const on = cid.has(i), pc = parcial.has(i);
       const estilo = on ? { color: '#14704a', weight: 2.2, fillColor: corA, fillOpacity: 0.5 }
         : pc ? { color: '#14704a', weight: 2.2, dashArray: '6 5', fillColor: corA, fillOpacity: 0.08 }
-        : { color: '#b8453f', weight: 1.2, fillColor: corI, fillOpacity: 0.32 };
+        : { color: escurecer(corI, 0.7), weight: 1.2, fillColor: corI, fillOpacity: 0.45 };
       let layer;
       const as = aneisDe(i);
       if (as.length) layer = L.polygon(as.map(function (a) { return [a.p]; }), estilo);
       else layer = L.circle([c[3], c[2]], Object.assign({ radius: 3500 }, estilo));
-      layer.bindTooltip(c[0], { sticky: true, className: 'rot-mapa' });
+      layer.bindTooltip(function () { return detalhe(i); }, infoOpts);
       layer.addTo(C.cid);
-      if (on) { layer.unbindTooltip(); tip(layer, c[0]); }
-      if (pc) { layer.unbindTooltip(); const ex = (semContorno[i] || []); tip(layer, c[0] + (ex.length ? ' (' + ex.join(', ') + ')' : ''), 'rot-parcial'); }
+      if (on) rotulo(c, c[0]);
+      if (pc) { const ex = (semContorno[i] || []); rotulo(c, c[0] + (ex.length ? ' (' + ex.join(', ') + ')' : ''), 'rot-parcial'); }
       if (on || pc || !soLoja || true) cresce(layer.getBounds());
     });
 
@@ -1900,7 +1961,7 @@ function formatarLinhaVeiculo(l) {
       B.m.forEach(function (b, i) {
         const ativo = bai[c].has(i);
         const rings = b[3].map(function (a) { return [decAnel(a, B.sc)]; });
-        const layer = L.polygon(rings, ativo ? { color: '#0b6b45', weight: 2, fillColor: corA, fillOpacity: 0.6 } : { color: '#c0605a', weight: 0.8, fillColor: corI, fillOpacity: 0.22 });
+        const layer = L.polygon(rings, ativo ? { color: '#0b6b45', weight: 2, fillColor: corA, fillOpacity: 0.6 } : { color: escurecer(corI, 0.7), weight: 0.8, fillColor: corI, fillOpacity: 0.3 });
         layer.addTo(C.bai);
         if (ativo) tip(layer, b[0], 'rot-bairro'); else { layer.bindTooltip(b[0], { sticky: true, className: 'rot-mapa rot-bairro' }); }
       });
@@ -1922,7 +1983,7 @@ function formatarLinhaVeiculo(l) {
       todosBairros(Number(ci)).forEach(function (b) {
         if (ativosN.has(semAcento(b.nome))) return;
         const layer = L.polygon(b.g.r.map(function (r) { return [r.map(function (p) { return [p[1], p[0]]; })]; }),
-          { color: '#c0605a', weight: 0.9, fillColor: corI, fillOpacity: 0.22 });
+          { color: escurecer(corI, 0.7), weight: 0.9, fillColor: corI, fillOpacity: 0.3 });
         layer.bindTooltip(b.nome, { sticky: true, className: 'rot-mapa rot-bairro' });
         layer.addTo(C.bai);
       });

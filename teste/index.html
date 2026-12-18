@@ -943,7 +943,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
     apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
     simularDados: true,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
-    modoTeste: true,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
+    modoTeste: false,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
     rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
     pausaMinutos: 10,         // o botão de pausa solta sozinho depois desse tempo
     // mapa: true = mostra o mapa do Ceará e Piauí nessa tela (precisa do Code.gs enviar 'mapa')
@@ -1000,6 +1000,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     },
 
     mapa: {
+      ativo: true,               // CHAVE GERAL DO MAPA: true = mostra o mapa na tela de divulgação | false = esconde o mapa (a tela fica só com as 3 colunas)
       corAtiva: '#22a06b',       // cidade/bairro com carro rodando hoje
       corNenhuma: '#F4A6A6',     // cor de "Nenhuma" (sem divulgação) em Mais atendidas: vermelho claro
       corInativa: '#FFD54F',     // COR DAS CIDADES SEM CARRO (e de "Nenhuma" em Mais atendidas). Troque o código hexa aqui.
@@ -1499,7 +1500,7 @@ function formatarLinhaVeiculo(l) {
     desenharCabecalho(tela);
     desenharPontos();
     const grade = document.getElementById('grade');
-    const comMapa = !!(tela.mapa && cfgTela(tela.id).mapa);
+    const comMapa = !!(CFG.mapa && CFG.mapa.ativo !== false && tela.mapa && cfgTela(tela.id).mapa);
     const fr = Number((CFG.mapa || {}).larguraRelativa) || 1.7;
     grade.style.gridTemplateColumns = 'repeat(' + tela.colunas.length + ', minmax(0, 1fr))' + (comMapa ? ' minmax(0, ' + fr + 'fr)' : '');
     tela.colunas.forEach(function (c) {

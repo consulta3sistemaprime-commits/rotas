@@ -51,7 +51,8 @@
   #barra .centro[hidden] { display: none; }
   #barra .pt { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 7.2rem; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
   #barra .centro.muitos { gap: .5rem; }
-  #barra .centro.muitos .pt { width: 4.6rem; }
+  #barra .centro.muitos .pt { width: var(--ptw, 4.6rem); }
+  #barra .centro.muitos .pt .nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #barra .centro.muitos .pt .nome { font-size: .72rem; }
   #barra .ponto { position: relative; width: 100%; height: .7rem; border-radius: 1rem; background: rgba(255, 255, 255, .28); overflow: hidden; transition: background .3s; }
   #barra .pt:hover .ponto { background: rgba(255, 255, 255, .5); }
@@ -945,8 +946,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
   const CFG = {
     // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
     apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
-    simularDados: true,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
-    modoTeste: true,          // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
+    simularDados: false,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
+    modoTeste: false,         // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
     rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
     pausaMinutos: 10,         // o botão de pausa solta sozinho depois desse tempo
     // mapa: true = mostra o mapa do Ceará e Piauí nessa tela (precisa do Code.gs enviar 'mapa')
@@ -961,14 +962,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     //  icone  = link do ícone (PNG); vazio = ícone embutido (iconeEmbutido: 'truck' | 'box' | 'pin' ...)
     //  Para tirar um CD da TV, apague a linha (ou comente). Para incluir, copie uma linha e mude o código.
     cds: [
-      { codigo: '98', nome: 'CDM',      titulo: 'Rotas CDM',       icone: '', iconeEmbutido: 'truck' },
-      { codigo: '24', nome: 'CD 24',    titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '38', nome: 'Juazeiro', titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '46', nome: 'CD 46',    titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '77', nome: 'CD 77',    titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '80', nome: 'Parnaíba', titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '89', nome: 'CD 89',    titulo: '', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '96', nome: 'CD 96',    titulo: '', icone: '', iconeEmbutido: 'truck' }
+      { codigo: '98', nome: 'CDM',      titulo: 'Rotas CDM - 98', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '24', nome: 'CD 24',    titulo: 'Rotas CDT - 24', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '38', nome: 'Juazeiro', titulo: 'Rotas CDJ - 38', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '46', nome: 'CD 46',    titulo: 'Rotas CDI - 46', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '77', nome: 'CD 77',    titulo: 'Rotas CDS - 77', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '80', nome: 'Parnaíba', titulo: 'Rotas CDP - 80', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '89', nome: 'CD 89',    titulo: 'Rotas CDI - 89', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '96', nome: 'CD 96',    titulo: 'Rotas CDR - 96', icone: '', iconeEmbutido: 'truck' }
     ],
     // telas que não são de CD (ficam depois dos CDs). O 'id' tem que bater com o do Code.gs.
     telasExtras: [
@@ -1437,6 +1438,26 @@ function formatarLinhaVeiculo(l) {
 
   function fmtRest(ms) { const t = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
 
+  // com muitas telas, encolhe os pontinhos e o título para o grupo central nunca ficar por cima do título/relógio
+  function ajustarBarra() {
+    const barra = document.getElementById('barra'), c = document.getElementById('pontos'), esq = barra.querySelector('.esq'), dir = barra.querySelector('.dir');
+    esq.style.maxWidth = '';
+    c.style.removeProperty('--ptw');
+    if (c.hidden || !c.classList.contains('muitos')) return;
+    const W = barra.clientWidth, n = c.querySelectorAll('.pt').length;
+    const lado = Math.max(dir.offsetWidth, 300) + 28;
+    const livre = W - 2 * lado;
+    const bp = c.querySelector('.bpausa'), larguraPausa = bp ? Math.max(bp.offsetWidth, 70) : 70;
+    const gap = parseFloat(getComputedStyle(c).columnGap) || 8;
+    const por = Math.floor((livre - larguraPausa - gap * n) / n);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    const w = Math.max(40, Math.min(por, 4.6 * rem));
+    c.style.setProperty('--ptw', w + 'px');
+    const usado = n * w + gap * n + larguraPausa;
+    esq.style.maxWidth = Math.max(160, (W - usado) / 2 - 28) + 'px';
+  }
+  window.addEventListener('resize', function () { ajustarBarra(); });
+
   function desenharPontos() {
     const box = document.getElementById('pontos');
     const n = dados ? dados.telas.length : 0;
@@ -1467,6 +1488,7 @@ function formatarLinhaVeiculo(l) {
       if (ativo && !b.classList.contains('ativo')) { void b.offsetWidth; }
       b.classList.toggle('ativo', ativo);
     });
+    ajustarBarra();
   }
 
   function atualizarPausa() {

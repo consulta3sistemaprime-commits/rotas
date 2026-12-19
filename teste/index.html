@@ -50,7 +50,7 @@
   #barra .centro { position: absolute; left: 50%; top: 0; bottom: 0; transform: translateX(-50%); display: flex; align-items: center; gap: 1.1rem; z-index: 3; }
   #barra .centro[hidden] { display: none; }
   #barra .pt { display: flex; flex-direction: column; align-items: center; gap: .3rem; width: 7.2rem; cursor: pointer; background: none; border: 0; padding: 0; color: inherit; font: inherit; }
-  #barra .centro.muitos { gap: .5rem; }
+  #barra .centro.muitos { gap: .5rem; left: auto; right: var(--dirw, 24rem); transform: none; }
   #barra .centro.muitos .pt { width: var(--ptw, 4.6rem); }
   #barra .centro.muitos .pt .nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
   #barra .centro.muitos .pt .nome { font-size: .72rem; }
@@ -962,14 +962,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     //  icone  = link do ícone (PNG); vazio = ícone embutido (iconeEmbutido: 'truck' | 'box' | 'pin' ...)
     //  Para tirar um CD da TV, apague a linha (ou comente). Para incluir, copie uma linha e mude o código.
     cds: [
-      { codigo: '98', nome: 'CDM - 98', titulo: 'Rotas CDM - 98', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '24', nome: 'CDT - 24', titulo: 'Rotas CDT - 24', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '38', nome: 'CDJ - 38', titulo: 'Rotas CDJ - 38', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '46', nome: 'CDI - 46', titulo: 'Rotas CDI - 46', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '77', nome: 'CDS - 77', titulo: 'Rotas CDS - 77', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '80', nome: 'CDP - 80', titulo: 'Rotas CDP - 80', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '89', nome: 'CDI - 89', titulo: 'Rotas CDI - 89', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '96', nome: 'CDR - 96', titulo: 'Rotas CDR - 96', icone: '', iconeEmbutido: 'truck' }
+      { codigo: '98', nome: 'CDM',      titulo: 'Rotas CDM - 98', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '24', nome: 'CD 24',    titulo: 'Rotas CDT - 24', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '38', nome: 'Juazeiro', titulo: 'Rotas CDJ - 38', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '46', nome: 'CD 46',    titulo: 'Rotas CDI - 46', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '77', nome: 'CD 77',    titulo: 'Rotas CDS - 77', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '80', nome: 'Parnaíba', titulo: 'Rotas CDP - 80', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '89', nome: 'CD 89',    titulo: 'Rotas CDI - 89', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '96', nome: 'CD 96',    titulo: 'Rotas CDR - 96', icone: '', iconeEmbutido: 'truck' }
     ],
     // telas que não são de CD (ficam depois dos CDs). O 'id' tem que bater com o do Code.gs.
     telasExtras: [
@@ -1020,7 +1020,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
     },
 
     mapa: {
-      ativo: true,               // CHAVE GERAL DO MAPA: true = mostra o mapa na tela de divulgação | false = esconde o mapa (a tela fica só com as 3 colunas)
+      ativo: false,              // CHAVE GERAL DO MAPA: true = mostra o mapa na tela de divulgação | false = esconde (a tela fica só com as 3 colunas).
+                                 // Sem mexer no arquivo: abra o painel com #mapa (liga) ou #semmapa (desliga) no fim do endereço, ex.: ...#chave=XXX&mapa
       corAtiva: '#22a06b',       // cidade/bairro com carro rodando hoje
       corNenhuma: '#F4A6A6',     // cor de "Nenhuma" (sem divulgação) em Mais atendidas: vermelho claro
       corInativa: '#FFD54F',     // COR DAS CIDADES SEM CARRO (e de "Nenhuma" em Mais atendidas). Troque o código hexa aqui.
@@ -1412,6 +1413,12 @@ function formatarLinhaVeiculo(l) {
     const t0 = (CFG.telas && CFG.telas[0] && CFG.telas[0].id) || 'unica';
     return { hora: d && d.hora, telas: [{ id: t0, colunas: (d && d.colunas) || [] }] };
   }
+  function mapaLigado() {
+    const u = location.hash + location.search;
+    if (/[#&?]semmapa\b/.test(u)) return false;
+    if (/[#&?]mapa\b/.test(u)) return true;
+    return !!(CFG.mapa && CFG.mapa.ativo === true);
+  }
   function cfgTela(id) {
     return (CFG.telas || []).filter(function (t) { return t.id === id; })[0] || { id: id, titulo: '' };
   }
@@ -1442,19 +1449,20 @@ function formatarLinhaVeiculo(l) {
   function ajustarBarra() {
     const barra = document.getElementById('barra'), c = document.getElementById('pontos'), esq = barra.querySelector('.esq'), dir = barra.querySelector('.dir');
     esq.style.maxWidth = '';
-    c.style.removeProperty('--ptw');
+    c.style.removeProperty('--ptw'); c.style.removeProperty('--dirw');
     if (c.hidden || !c.classList.contains('muitos')) return;
     const W = barra.clientWidth, n = c.querySelectorAll('.pt').length;
-    const lado = Math.max(dir.offsetWidth, 300) + 28;
-    const livre = W - 2 * lado;
+    const dirW = dir.offsetWidth + 28;
     const bp = c.querySelector('.bpausa'), larguraPausa = bp ? Math.max(bp.offsetWidth, 70) : 70;
     const gap = parseFloat(getComputedStyle(c).columnGap) || 8;
-    const por = Math.floor((livre - larguraPausa - gap * n) / n);
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const w = Math.max(40, Math.min(por, 4.6 * rem));
+    const reservaTitulo = 680;   // espaço mínimo para logo + ícone + título
+    const por = Math.floor((W - dirW - reservaTitulo - larguraPausa - gap * (n + 1)) / n);
+    const w = Math.max(44, Math.min(por, 4.6 * rem));
     c.style.setProperty('--ptw', w + 'px');
-    const usado = n * w + gap * n + larguraPausa;
-    esq.style.maxWidth = Math.max(160, (W - usado) / 2 - 28) + 'px';
+    c.style.setProperty('--dirw', dirW + 'px');
+    const usado = n * w + gap * (n + 1) + larguraPausa;
+    esq.style.maxWidth = Math.max(160, W - dirW - usado - 20) + 'px';
   }
   window.addEventListener('resize', function () { ajustarBarra(); });
 
@@ -1551,7 +1559,7 @@ function formatarLinhaVeiculo(l) {
     desenharCabecalho(tela);
     desenharPontos();
     const grade = document.getElementById('grade');
-    const comMapa = !!(CFG.mapa && CFG.mapa.ativo !== false && tela.mapa && cfgTela(tela.id).mapa);
+    const comMapa = !!(mapaLigado() && tela.mapa && cfgTela(tela.id).mapa);
     const fr = Number((CFG.mapa || {}).larguraRelativa) || 1.7;
     grade.style.gridTemplateColumns = 'repeat(' + tela.colunas.length + ', minmax(0, 1fr))' + (comMapa ? ' minmax(0, ' + fr + 'fr)' : '');
     tela.colunas.forEach(function (c) {

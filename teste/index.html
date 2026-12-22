@@ -1064,6 +1064,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       star: '',
       person: '',
       route: '',
+      note: '',
       warn: ''
     }
   };
@@ -1104,6 +1105,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     sync:   'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
     star:   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
     person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    note:   'M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z',
     route:  'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
     pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
     play: 'M8 5v14l11-7z',
@@ -1220,6 +1222,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         const l = [{ i: 'truck', b: veic(pre), t: pick(modelos) }, { i: 'clock', t: 'Saída' + (saida ? ' prevista: ' : ': ') + ('0' + (6 + Math.floor(rnd() * 9))).slice(-2) + ':' + pick(['00','15','30','45']) }];
         if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
         l.push({ i: 'route', t: tipo });
+        if (i % 3 === 0) l.push({ i: 'note', t: pick(['Cliente pediu entrega até 11h','Levar canhoto assinado','Retorna via CD 24','Carga frágil']) });
         r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
       }
       return r;
@@ -1391,7 +1394,7 @@ function formatarLinhaVeiculo(l) {
     if (it.alerta) cabeca += '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>';
     if (it.titulo) cabeca += '<div class="tit">' + esc(it.titulo) + '</div>';
     const linhas = it.linhas || [];
-    const DETALHE = ['clock', 'sync', 'pin', 'person', 'route'];
+    const DETALHE = ['clock', 'sync', 'pin', 'person', 'route', 'note'];
     const detalhes = linhas.filter(function (l) { return DETALHE.indexOf(l.i) >= 0; });
     const nova_ = nova ? ' nova' : '';
 

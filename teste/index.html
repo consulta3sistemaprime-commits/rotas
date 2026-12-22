@@ -1175,8 +1175,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
   function iconeColuna(id, nome) { return icone(nome, (CFG.iconesColuna || {})[id] || ''); }
 
   const CHAVE_ARMAZ = 'painel_chave';
-  function lerArmaz() { try { return localStorage.getItem(CHAVE_ARMAZ) || ''; } catch (e) { return ''; } }
-  function gravarArmaz(k) { try { localStorage.setItem(CHAVE_ARMAZ, k); } catch (e) {} }
+  function lerArmaz() {
+    try { const s = sessionStorage.getItem(CHAVE_ARMAZ); if (s) return s; } catch (e) {}
+    try { return localStorage.getItem(CHAVE_ARMAZ) || ''; } catch (e) { return ''; }
+  }
+  function gravarArmaz(k) {
+    try { sessionStorage.setItem(CHAVE_ARMAZ, k); } catch (e) {}   // por aba: dá para abrir vários CDs no mesmo navegador
+    try { localStorage.setItem(CHAVE_ARMAZ, k); } catch (e) {}     // reserva (TV reiniciada)
+  }
 
   function lerChave() {
     const m = String(location.hash || '').match(/[#&]chave=([^&]+)/);
@@ -2234,7 +2240,7 @@ function formatarLinhaVeiculo(l) {
 
   // monta pontinhos/títulos a partir das telas que o servidor mandou (CD desmarcado em "É CD" some; CD novo aparece)
   function sincronizarTelas(d) {
-    if (!d || !Array.isArray(d.telas) || !d.telas.length || !d.telas.some(function (t) { return /^cd/.test(t.id); })) return;
+    if (!d || !Array.isArray(d.telas) || !d.telas.length || !d.telas.some(function (t) { return /^cd/.test(t.id) || t.id === 'divulgacao'; })) return;
     if (!CFG.telasConfig) CFG.telasConfig = CFG.telas.slice();
     const atual = (CFG.telas[telaIdx] || {}).id;
     CFG.telas = d.telas.map(function (t) {

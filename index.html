@@ -154,6 +154,9 @@
   .alerta .ic { width: var(--ic-alerta); height: var(--ic-alerta); color: #f59e0b; }
   .lin .i-truck  { color: #475569; }
   .lin .i-clock  { color: #3b82f6; }
+  .lin-cnh { font-weight: 800; letter-spacing: .03em; }
+  .lin-cnh.cnh-E { color: #16a34a; } .lin-cnh.cnh-D { color: #a855f7; } .lin-cnh.cnh-C { color: #f59e0b; } .lin-cnh.cnh-B { color: #ef4444; }
+  .lin-cnh .ic { color: inherit; }
   .lin .i-sync   { color: #7c5cbf; }
   .lin .i-pin    { color: #ef4444; }
   .lin .i-star   { color: #eab308; }
@@ -945,7 +948,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 <script>
   const CFG = {
     // AMBIENTE DE TESTE: cole aqui a URL da implantação "testes" (termina em /exec)
-    apiUrl: 'https://script.google.com/macros/s/AKfycbxTljQ3G0Eh-7k0K8Ev0_387Ahn7MetuE_t2jlICsbQnOdD4XzrH24BPFdlvpkLYugL/exec',
+    apiUrl: 'https://script.google.com/macros/s/AKfycbztZ_pqNA89vMSRcPc8jmmeeHpTlUsBQ52l1XUCXK1IDPbGp9-KQnmpZJMHCpJsy7oK/exec',
     simularDados: false,       // true = ignora o Apps Script e mostra dados FICTÍCIOS (para analisar o visual). Também liga com #simular na URL. Use false no uso real.
     modoTeste: false,         // mostra o selo TESTE na barra e no título da aba (ponha false na versão oficial)
     rotacaoSegundos: 30,      // tempo de cada tela antes de passar para a próxima (0 = não gira)
@@ -962,14 +965,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     //  icone  = link do ícone (PNG); vazio = ícone embutido (iconeEmbutido: 'truck' | 'box' | 'pin' ...)
     //  Para tirar um CD da TV, apague a linha (ou comente). Para incluir, copie uma linha e mude o código.
     cds: [
-      { codigo: '98', nome: 'CDM - 98', titulo: 'Rotas CDM - 98', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '96', nome: 'CDR - 96', titulo: 'Rotas CDR - 96', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '89', nome: 'CDI - 89', titulo: 'Rotas CDI - 89', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '80', nome: 'CDP - 80', titulo: 'Rotas CDP - 80', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '77', nome: 'CDS - 77', titulo: 'Rotas CDS - 77', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '46', nome: 'CDI - 46', titulo: 'Rotas CDI - 46', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '38', nome: 'CDJ - 38', titulo: 'Rotas CDJ - 38', icone: '', iconeEmbutido: 'truck' },
-      { codigo: '24', nome: 'CDT - 24', titulo: 'Rotas CDT - 24', icone: '', iconeEmbutido: 'truck' }
+      { codigo: '98', nome: 'CDM',      titulo: 'Rotas CDM - 98', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '24', nome: 'CD 24',    titulo: 'Rotas CDT - 24', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '38', nome: 'Juazeiro', titulo: 'Rotas CDJ - 38', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '46', nome: 'CD 46',    titulo: 'Rotas CDI - 46', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '77', nome: 'CD 77',    titulo: 'Rotas CDS - 77', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '80', nome: 'Parnaíba', titulo: 'Rotas CDP - 80', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '89', nome: 'CD 89',    titulo: 'Rotas CDI - 89', icone: '', iconeEmbutido: 'truck' },
+      { codigo: '96', nome: 'CD 96',    titulo: 'Rotas CDR - 96', icone: '', iconeEmbutido: 'truck' }
     ],
     // telas que não são de CD (ficam depois dos CDs). O 'id' tem que bater com o do Code.gs.
     telasExtras: [
@@ -1065,6 +1068,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       person: '',
       route: '',
       note: '',
+      cnh: '',
       warn: ''
     }
   };
@@ -1105,6 +1109,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     sync:   'M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z',
     star:   'M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z',
     person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+    cnh:    'M20 7h-5V4c0-1.1-.9-2-2-2h-2c-1.1 0-2 .9-2 2v3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V9c0-1.1-.9-2-2-2zM9 12c.83 0 1.5.67 1.5 1.5S9.83 15 9 15s-1.5-.67-1.5-1.5S8.17 12 9 12zm3 6H6v-.43c0-.6.36-1.15.92-1.39.64-.28 1.31-.42 2.08-.42.77 0 1.44.14 2.08.42.56.24.92.79.92 1.39V18zm1-9h-2V4h2v5zm5 7.5h-4V15h4v1.5zm0-3h-4V12h4v1.5z',
     note:   'M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z',
     route:  'M19 15l-6 6-1.42-1.42L15.17 16H4V4h2v10h9.17l-3.59-3.58L13 9l6 6z',
     pause: 'M6 19h4V5H6v14zm8-14v14h4V5h-4z',
@@ -1215,7 +1220,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const estrelas = function () { return { i: 'stars', estrelas: 2 + Math.floor(rnd() * 4), max: 5 }; };
     const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
     const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: veic(pre), linhas: [{ i: 'truck', t: pick(modelos) }, estrelas()] }); return r; };
-    const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [] }); return r; };
+    const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [{ i: 'cnh', t: ['AB','AD','E','C','D','B','AE'][(off + i) % 7] }] }); return r; };
     const itensRota = function (pre, qtd, off, tipo, locais, saida) {
       const r = [];
       for (let i = 0; i < qtd; i++) {
@@ -1379,6 +1384,10 @@ function formatarLinhaVeiculo(l) {
         ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
         : modeloHtml(l.t);
       return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
+    }
+    if (l.i === 'cnh') {
+      const t = String(l.t || ''), top = /E/.test(t) ? 'E' : /D/.test(t) ? 'D' : /C/.test(t) ? 'C' : 'B';
+      return '<div class="lin lin-cnh cnh-' + top + '">' + iconeLinha('cnh') + '<span>' + esc(t) + '</span></div>';
     }
     if (l.i === 'clock' || l.i === 'sync') return '<div class="lin">' + iconeLinha(l.i) + '<span>' + rotuloValorHtml(l.t) + '</span></div>';
     const texto = l.i === 'person'

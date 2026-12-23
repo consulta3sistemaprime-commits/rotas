@@ -2350,7 +2350,13 @@ function formatarLinhaVeiculo(l) {
         ativos++;
         chamarApi({ acao: 'fotos', caminhos: JSON.stringify(lote) })
           .then(function (r) {
-            Object.keys(r).forEach(function (k) { fotos.set(k, r[k]); aplicarFoto(k, r[k]); guardarFoto(k, r[k]); });
+            Object.keys(r).forEach(function (k) {
+              if (!r[k]) {   // não achou (foto recém-enviada?): tenta de novo em 3 minutos, sem travar até recarregar a página
+                setTimeout(function () { pedidas.delete(k); }, 3 * 60000);
+                return;
+              }
+              fotos.set(k, r[k]); aplicarFoto(k, r[k]); guardarFoto(k, r[k]);
+            });
           })
           .catch(function () {
             lote.forEach(function (k) { pedidas.delete(k); });

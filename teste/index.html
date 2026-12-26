@@ -205,10 +205,14 @@
   .lin .modelo-linha { font-size: .82em; white-space: nowrap; }
   .lin .met-linha { display: block; color: #6b7280; margin-top: .05rem; }
   .cab .n.bau { background: #c98a3a; }
-  .cab .grp-bau { display: inline-flex; align-items: center; gap: .35rem; margin-left: .7rem; font-weight: 700; font-size: var(--f-cab); }
+  .cab .grp-bau { display: inline-flex; align-items: center; gap: .35rem; margin-left: .7rem; font-weight: 700; }
   .cab .grp-bau .ic { width: var(--ic-cab); height: var(--ic-cab); color: #c98a3a; }
   .cab .nn { gap: .3rem; }
-  .cab.com-bau { gap: .2rem; font-size: .74em; padding-left: .6rem; padding-right: .6rem; }
+  .col { container-type: inline-size; }
+  .cab.com-bau { gap: .2rem; --fcb: min(calc(var(--f-cab) * .85), 5.8cqw); font-size: var(--fcb); padding-left: .5rem; padding-right: .5rem; overflow: hidden; }
+  .cab.com-bau .t { font-size: var(--fcb); }
+  .cab.com-bau .n { flex: none; min-width: 1.7em; padding: .05em .45em; font-size: .95em; }
+  .cab.com-bau .hic .ic, .cab.com-bau .grp-bau .ic { width: 1.35em; height: 1.35em; }
   .cab.com-bau .tt { white-space: nowrap; overflow-wrap: normal; }
   .cab.com-bau .t { gap: .35rem; flex: none; }
   .cab.com-bau .grp-bau { margin-left: .35rem; }

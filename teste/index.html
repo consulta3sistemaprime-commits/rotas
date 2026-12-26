@@ -1272,7 +1272,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
         l.push({ i: 'route', t: tipo });
         if (i % 3 === 0) l.push({ i: 'note', t: pick(['Cliente pediu entrega até 11h','Levar canhoto assinado','Retorna via CD 24','Carga frágil']) });
-        if (sit_bau && i === 0) { r.push({ foto: '', titulo: 'Baú HVY-1354', alerta: 'Sem motorista e veículo', linhas: [{ i: 'box', b: 'Baú HVY-1354', t: 'Cargo 815' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
+        if (sit_bau && i === 0) { r.push({ foto: '', titulo: '', alerta: 'Sem motorista e veículo', linhas: [{ i: 'truck', b: 'HVY-1354', t: 'Semi-Reboque (15)' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
         r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
       }
       return r;

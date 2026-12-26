@@ -201,6 +201,8 @@
   .lin .i-route  { color: #0d9488; }
   .lin .i-box    { color: #c98a3a; }
   .lin .i-trailer { color: #c98a3a; }
+  .lin .i-cavalo { color: #475569; }
+  .lin .met-linha { display: block; color: #6b7280; margin-top: .05rem; }
   .cab .n.bau { background: #c98a3a; display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; }
   .cab .n.bau .ic { width: 1em; height: 1em; color: #fff; }
   .cab .nn { flex: none; display: flex; align-items: center; }
@@ -1149,6 +1151,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     check:  'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
     user:   'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
     event:  'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    cavalo: 'M2 6a1 1 0 0 1 1-1h6.5a1 1 0 0 1 .8.4L13.5 10H15v4h7v2H2zM5.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     trailer:'M2 4h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM1 15.5h21V17H1zM6.5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     box:    'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
     truck:  'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
@@ -1268,7 +1271,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const modelos = ['Uno','Fiorino','Accelo (6)','Accelo (8)','HR (10)','Cargo (12)','Strada','Saveiro'];
     const estrelas = function () { return { i: 'stars', estrelas: 2 + Math.floor(rnd() * 4), max: 5 }; };
     const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
-    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) { const b = i % 5 === 4; r.push({ foto: '', titulo: veic(pre), bau: b, linhas: [b ? { i: 'trailer', t: 'Semi-reboque (15 Metros)' } : { i: 'truck', t: pick(modelos) }, estrelas()] }); } return r; };
+    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) { const b = i % 5 === 4; r.push({ foto: '', titulo: veic(pre), bau: b, linhas: [b ? { i: 'trailer', t: 'Semi-reboque', m: '15 Metros' } : { i: 'truck', t: pick(modelos) }, estrelas()] }); } return r; };
     const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [{ i: 'cnh', t: ['AB','AD','E','C','D','B','AE'][(off + i) % 7] }] }); return r; };
     const itensRota = function (pre, qtd, off, tipo, locais, saida, sit_bau) {
       const r = [];
@@ -1277,7 +1280,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
         l.push({ i: 'route', t: tipo });
         if (i % 3 === 0) l.push({ i: 'note', t: pick(['Cliente pediu entrega até 11h','Levar canhoto assinado','Retorna via CD 24','Carga frágil']) });
-        if (sit_bau && i === 0) { r.push({ foto: '', titulo: '', alerta: 'Sem motorista e veículo', linhas: [{ i: 'trailer', b: 'HVY-1354', t: 'Semi-reboque (15 Metros)' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
+        if (sit_bau && i === 0) { r.push({ foto: '', titulo: '', alerta: 'Sem motorista e veículo', linhas: [{ i: 'cavalo', b: 'NUM-1407', t: 'Volvo FH', m: '' }, { i: 'trailer', b: 'HVY-1354', t: 'Semi-reboque', m: '15 Metros' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
         r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
       }
       return r;
@@ -1429,11 +1432,13 @@ function formatarLinhaVeiculo(l) {
 
   function linhaHtml(l) {
     if (l.i === 'stars') return '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
-    if (l.i === 'truck') {
-      // placa em uma linha, modelo (com a metragem) na linha de baixo
-      const html = l.b
-        ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (l.t ? '<span class="modelo-linha">' + modeloHtml(l.t) + '</span>' : '')
-        : modeloHtml(l.t);
+    if (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer') {
+      // placa, modelo e metragem: cada um na sua linha
+      let mod = l.t || '', met = l.m || '';
+      if (!met) { const mm = String(mod).match(/^(.*?)\s*\(([^)]+)\)\s*$/); if (mm) { mod = mm[1].trim(); met = mm[2]; } }
+      const html = (l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' : '') +
+        (mod ? '<span class="modelo-linha">' + esc(mod) + '</span>' : '') +
+        (met ? '<span class="met-linha">' + esc(met) + '</span>' : '');
       return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
     }
     if (l.i === 'cnh') {
@@ -1686,7 +1691,7 @@ function formatarLinhaVeiculo(l) {
                         '<span class="nn"><span class="n"></span></span></div><div class="lista"><div class="rola"></div></div>';
         grade.appendChild(col);
       }
-      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*dispon[ií]veis/i, '') : c.titulo;   // com o contador de baús, o título encurta para caber
+      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*ve[ií]culos\s*dispon[ií]veis/i, 'Veíc.') : c.titulo;   // com o contador de baús, o título encurta para caber
       const temBau = c.nBau !== undefined;
       const nTot = temBau ? c.nVeic : c.itens.length;
       let eB = col.querySelector('.n.bau');

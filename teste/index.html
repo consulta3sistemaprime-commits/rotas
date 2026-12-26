@@ -206,11 +206,13 @@
   .lin .i-cavalo { color: #475569; }
   .lin .modelo-linha { font-size: .82em; white-space: nowrap; }
   .lin .met-linha { display: block; color: #6b7280; margin-top: .05rem; }
+  .cab { min-height: 4.9rem; }
   .cab .n.bau { background: #c98a3a; }
   .cab .grp-bau { display: flex; align-items: center; gap: .55rem; min-width: 0; font-size: var(--f-cab); font-weight: 700; }
   .cab .grp-bau .ic { width: var(--ic-cab); height: var(--ic-cab); color: #c98a3a; }
   /* Veículos em cima, baús embaixo (cada um com o seu contador à direita) */
-  .cab.com-bau { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: .35rem; }
+  .cab.com-bau { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 0; padding-top: .35rem; padding-bottom: .35rem; }
+  .cab.com-bau .n { line-height: 1.25; }
   .cab.com-bau .nn { display: contents; }
   .cab.com-bau .t { grid-column: 1; grid-row: 1; }
   .cab.com-bau .nn > .n:not(.bau) { grid-column: 2; grid-row: 1; }
@@ -1724,7 +1726,7 @@ function formatarLinhaVeiculo(l) {
                         '<span class="nn"><span class="n"></span></span></div><div class="lista"><div class="rola"></div></div>';
         grade.appendChild(col);
       }
-      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*ve[ií]culos\s*dispon[ií]veis/i, 'Veíc.') : c.titulo;
+      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*dispon[ií]veis/i, '') : c.titulo;
       if (c.nBau !== undefined) col.querySelector('.hic').innerHTML = iconeLinha('truck');   // "Veíc." com ícone de veículo   // com o contador de baús, o título encurta para caber
       const temBau = c.nBau !== undefined;
       col.querySelector('.cab').classList.toggle('com-bau', temBau);
@@ -1733,7 +1735,7 @@ function formatarLinhaVeiculo(l) {
       if (temBau) {
         if (!eB) {
           const g = document.createElement('span'); g.className = 'grp-bau';
-          g.innerHTML = iconeLinha('trailer') + '<span class="rot-bau">Baú</span>';
+          g.innerHTML = iconeLinha('trailer') + '<span class="rot-bau">Baús</span>';
           col.querySelector('.nn').appendChild(g);
           eB = document.createElement('span'); eB.className = 'n bau'; col.querySelector('.nn').appendChild(eB);
         }

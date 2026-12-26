@@ -204,8 +204,14 @@
   .lin .i-cavalo { color: #475569; }
   .lin .modelo-linha { font-size: .82em; white-space: nowrap; }
   .lin .met-linha { display: block; color: #6b7280; margin-top: .05rem; }
-  .cab .n.bau { background: #c98a3a; display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; }
-  .cab .n.bau .ic { width: 1em; height: 1em; color: #fff; }
+  .cab .n.bau { background: #c98a3a; }
+  .cab .grp-bau { display: inline-flex; align-items: center; gap: .35rem; margin-left: .7rem; font-weight: 700; font-size: var(--f-cab); }
+  .cab .grp-bau .ic { width: var(--ic-cab); height: var(--ic-cab); color: #c98a3a; }
+  .cab .nn { gap: .3rem; }
+  .cab.com-bau { gap: .2rem; font-size: .74em; padding-left: .6rem; padding-right: .6rem; }
+  .cab.com-bau .tt { white-space: nowrap; overflow-wrap: normal; }
+  .cab.com-bau .t { gap: .35rem; flex: none; }
+  .cab.com-bau .grp-bau { margin-left: .35rem; }
   .cab .nn { flex: none; display: flex; align-items: center; }
 
 .estrelas {
@@ -1109,8 +1115,13 @@ svg.leaflet-image-layer.leaflet-interactive path {
       emrota: '',
       retornando: ''
     },
+    // Ícones por URL (PNG/SVG, de preferência quadrados e transparentes). Vazio = ícone embutido.
+    // 'truck', 'cavalo' e 'trailer' também aparecem no cabeçalho "Veíc. x | Baú y".
     iconesLinha: {
       truck: '',
+      cavalo: '',        // cavalo mecânico (caminhão-trator)
+      trailer: '',       // baú / semi-reboque
+      box: '',
       clock: '',
       sync: '',
       pin: '',
@@ -1692,15 +1703,22 @@ function formatarLinhaVeiculo(l) {
                         '<span class="nn"><span class="n"></span></span></div><div class="lista"><div class="rola"></div></div>';
         grade.appendChild(col);
       }
-      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*ve[ií]culos\s*dispon[ií]veis/i, 'Veíc.') : c.titulo;   // com o contador de baús, o título encurta para caber
+      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*ve[ií]culos\s*dispon[ií]veis/i, 'Veíc.') : c.titulo;
+      if (c.nBau !== undefined) col.querySelector('.hic').innerHTML = iconeLinha('truck');   // "Veíc." com ícone de veículo   // com o contador de baús, o título encurta para caber
       const temBau = c.nBau !== undefined;
+      col.querySelector('.cab').classList.toggle('com-bau', temBau);
       const nTot = temBau ? c.nVeic : c.itens.length;
       let eB = col.querySelector('.n.bau');
       if (temBau) {
-        if (!eB) { eB = document.createElement('span'); eB.className = 'n bau'; col.querySelector('.nn').appendChild(eB); }
-        const tb = 'Baú ' + c.nBau;
+        if (!eB) {
+          const g = document.createElement('span'); g.className = 'grp-bau';
+          g.innerHTML = iconeLinha('trailer') + '<span class="rot-bau">Baú</span>';
+          col.querySelector('.nn').appendChild(g);
+          eB = document.createElement('span'); eB.className = 'n bau'; g.appendChild(eB);
+        }
+        const tb = c.nBau;
         if (eB.dataset.v !== tb) { eB.dataset.v = tb; eB.innerHTML = tb; eB.title = 'Baús disponíveis'; }
-      } else if (eB) eB.remove();
+      } else if (eB) eB.parentNode.remove();
       const eN = col.querySelector('.n');
       if (eN.textContent !== String(nTot)) {
         const jaTinha = eN.textContent !== '';

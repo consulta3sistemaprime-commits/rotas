@@ -187,7 +187,7 @@
   .ic { flex: none; display: block; object-fit: contain; }
   svg.ic { fill: currentColor; }
   .cab .ic { width: var(--ic-cab); height: var(--ic-cab); color: var(--cor, #999); }
-  .lin .ic { width: var(--ic-lin); height: var(--ic-lin); margin-top: .08rem; }
+  .lin .ic, .chip .ic { width: var(--ic-lin); height: var(--ic-lin); margin-top: .08rem; }
   .alerta .ic { width: var(--ic-alerta); height: var(--ic-alerta); color: #f59e0b; }
   .lin .i-truck  { color: #475569; }
   .lin .i-clock  { color: #3b82f6; }
@@ -232,6 +232,9 @@
   .card.rota { align-items: flex-start; }
   .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
   .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
+  .card.duplo .alerta { background: #fff3cd; border-radius: .5rem; padding: .2rem .55rem; align-self: flex-start; font-size: calc(var(--f-alerta) * .9); }
+  .card.duplo .chip { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; margin-top: .15rem; padding: .2rem .65rem; border-radius: 2rem;
+    background: #eef2f5; color: #2b303a; font-size: calc(var(--f-texto) * .9); font-weight: 600; }
   .card.duplo .detalhes {
     display: flex; flex-direction: column; gap: .3rem; margin-top: .6rem; padding-top: .6rem;
     border-top: 1px solid var(--borda);
@@ -1033,7 +1036,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       fusoHorario: ''
     },
     cacheFotosDias: 7,
-    layoutCartao: 'lado',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
+    layoutCartao: 'duplo',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
     animacoes: true,      // false = desliga todas as animações
 
     tamanhos: {
@@ -1452,7 +1455,8 @@ function formatarLinhaVeiculo(l) {
     if (detalhes.length && CFG.layoutCartao === 'duplo') {
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
       return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
-             '<div class="detalhes">' + detalhes.map(linhaHtml).join('') + '</div></div>';
+             '<div class="detalhes">' + detalhes.filter(function (l) { return l.i !== 'route'; }).map(linhaHtml).join('') +
+             detalhes.filter(function (l) { return l.i === 'route'; }).map(function (l) { return '<div class="chip">' + iconeLinha('route') + '<span>' + esc(l.t) + '</span></div>'; }).join('') + '</div></div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

@@ -202,6 +202,7 @@
   .lin .i-box    { color: #c98a3a; }
   .lin .i-trailer { color: #c98a3a; }
   .lin .i-cavalo { color: #475569; }
+  .lin .modelo-linha { font-size: .82em; white-space: nowrap; }
   .lin .met-linha { display: block; color: #6b7280; margin-top: .05rem; }
   .cab .n.bau { background: #c98a3a; display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; }
   .cab .n.bau .ic { width: 1em; height: 1em; color: #fff; }
@@ -1697,7 +1698,7 @@ function formatarLinhaVeiculo(l) {
       let eB = col.querySelector('.n.bau');
       if (temBau) {
         if (!eB) { eB = document.createElement('span'); eB.className = 'n bau'; col.querySelector('.nn').appendChild(eB); }
-        const tb = iconeLinha('trailer') + c.nBau;
+        const tb = 'Baú ' + c.nBau;
         if (eB.dataset.v !== tb) { eB.dataset.v = tb; eB.innerHTML = tb; eB.title = 'Baús disponíveis'; }
       } else if (eB) eB.remove();
       const eN = col.querySelector('.n');

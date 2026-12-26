@@ -200,6 +200,10 @@
   .lin .i-person { color: #0284c7; }
   .lin .i-route  { color: #0d9488; }
   .lin .i-box    { color: #c98a3a; }
+  .lin .i-trailer { color: #c98a3a; }
+  .cab .n.bau { background: #c98a3a; display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; }
+  .cab .n.bau .ic { width: 1em; height: 1em; color: #fff; }
+  .cab .nn { flex: none; display: flex; align-items: center; }
 
 .estrelas {
     display: inline-flex; align-items: center; gap: .18rem;
@@ -1145,6 +1149,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     check:  'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
     user:   'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
     event:  'M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z',
+    trailer:'M2 4h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM1 15.5h21V17H1zM6.5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     box:    'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
     truck:  'M20 8h-3V4H3c-1.1 0-2 .9-2 2v11h2c0 1.66 1.34 3 3 3s3-1.34 3-3h6c0 1.66 1.34 3 3 3s3-1.34 3-3h2v-5l-3-4zM6 18.5c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm13.5-9l1.96 2.5H17V9.5h2.5zm-1.5 9c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z',
     back:   'M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z',
@@ -1263,7 +1268,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const modelos = ['Uno','Fiorino','Accelo (6)','Accelo (8)','HR (10)','Cargo (12)','Strada','Saveiro'];
     const estrelas = function () { return { i: 'stars', estrelas: 2 + Math.floor(rnd() * 4), max: 5 }; };
     const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
-    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: veic(pre), linhas: [{ i: 'truck', t: pick(modelos) }, estrelas()] }); return r; };
+    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) { const b = i % 5 === 4; r.push({ foto: '', titulo: veic(pre), bau: b, linhas: [b ? { i: 'trailer', t: 'Semi-reboque (15 Metros)' } : { i: 'truck', t: pick(modelos) }, estrelas()] }); } return r; };
     const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [{ i: 'cnh', t: ['AB','AD','E','C','D','B','AE'][(off + i) % 7] }] }); return r; };
     const itensRota = function (pre, qtd, off, tipo, locais, saida, sit_bau) {
       const r = [];
@@ -1272,12 +1277,12 @@ svg.leaflet-image-layer.leaflet-interactive path {
         if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
         l.push({ i: 'route', t: tipo });
         if (i % 3 === 0) l.push({ i: 'note', t: pick(['Cliente pediu entrega até 11h','Levar canhoto assinado','Retorna via CD 24','Carga frágil']) });
-        if (sit_bau && i === 0) { r.push({ foto: '', titulo: '', alerta: 'Sem motorista e veículo', linhas: [{ i: 'truck', b: 'HVY-1354', t: 'Semi-Reboque (15)' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
+        if (sit_bau && i === 0) { r.push({ foto: '', titulo: '', alerta: 'Sem motorista e veículo', linhas: [{ i: 'trailer', b: 'HVY-1354', t: 'Semi-reboque (15 Metros)' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
         r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
       }
       return r;
     };
-    const col = function (id, icone, titulo, itens) { return { id: id, icone: icone, titulo: titulo, itens: itens }; };
+    const col = function (id, icone, titulo, itens) { const o = { id: id, icone: icone, titulo: titulo, itens: itens }; if (id === 'veiculos') { o.nBau = itens.filter(function (x) { return x.bau; }).length; o.nVeic = itens.length - o.nBau; } return o; };
     const logCd = function (k, pre) {
       return [
         col('veiculos', 'check', 'Veículos disponíveis', itensVeic(pre, 2 + (k * 3) % 7)),
@@ -1614,7 +1619,7 @@ function formatarLinhaVeiculo(l) {
   function abasCelular(tela) {
     const ab = document.getElementById('abasCel');
     if (!document.documentElement.classList.contains('cel')) { ab.hidden = true; return; }
-    const itens = tela.colunas.map(function (c) { return { id: 'c-' + c.id, nome: String(c.titulo).replace(/\s*dispon[ií]veis/i, ''), n: c.itens.length, cor: COR[c.id] || '#999' }; });
+    const itens = tela.colunas.map(function (c) { return { id: 'c-' + c.id, nome: String(c.titulo).replace(/\s*dispon[ií]veis/i, ''), n: (c.nBau !== undefined ? c.nVeic + ' | ' + c.nBau : c.itens.length), cor: COR[c.id] || '#999' }; });
     if (document.getElementById('c-mapa')) itens.push({ id: 'c-mapa', nome: 'Mapa', n: '', cor: '#4a2c10' });
     if (!itens.some(function (x) { return x.id === colCel; })) colCel = itens[0].id;
     ab.hidden = false;
@@ -1678,14 +1683,22 @@ function formatarLinhaVeiculo(l) {
         col.style.setProperty('--i', grade.children.length);
         col.style.setProperty('--cor', COR[c.id] || '#999');
         col.innerHTML = '<div class="cab"><span class="t"><span class="hic">' + iconeColuna(c.id, c.icone) + '</span><span class="tt"></span></span>' +
-                        '<span class="n"></span></div><div class="lista"><div class="rola"></div></div>';
+                        '<span class="nn"><span class="n"></span></span></div><div class="lista"><div class="rola"></div></div>';
         grade.appendChild(col);
       }
-      col.querySelector('.tt').textContent = c.titulo;
+      col.querySelector('.tt').textContent = c.nBau !== undefined ? String(c.titulo).replace(/\s*dispon[ií]veis/i, '') : c.titulo;   // com o contador de baús, o título encurta para caber
+      const temBau = c.nBau !== undefined;
+      const nTot = temBau ? c.nVeic : c.itens.length;
+      let eB = col.querySelector('.n.bau');
+      if (temBau) {
+        if (!eB) { eB = document.createElement('span'); eB.className = 'n bau'; col.querySelector('.nn').appendChild(eB); }
+        const tb = iconeLinha('trailer') + c.nBau;
+        if (eB.dataset.v !== tb) { eB.dataset.v = tb; eB.innerHTML = tb; eB.title = 'Baús disponíveis'; }
+      } else if (eB) eB.remove();
       const eN = col.querySelector('.n');
-      if (eN.textContent !== String(c.itens.length)) {
+      if (eN.textContent !== String(nTot)) {
         const jaTinha = eN.textContent !== '';
-        eN.textContent = c.itens.length;
+        eN.textContent = nTot;
         if (jaTinha) { eN.classList.remove('pulo'); void eN.offsetWidth; eN.classList.add('pulo'); }
       }
       const sig = JSON.stringify(c.itens);

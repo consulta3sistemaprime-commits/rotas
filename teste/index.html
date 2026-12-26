@@ -199,6 +199,7 @@
   .lin .i-star   { color: #eab308; }
   .lin .i-person { color: #0284c7; }
   .lin .i-route  { color: #0d9488; }
+  .lin .i-box    { color: #c98a3a; }
 
 .estrelas {
     display: inline-flex; align-items: center; gap: .18rem;
@@ -1264,13 +1265,14 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
     const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: veic(pre), linhas: [{ i: 'truck', t: pick(modelos) }, estrelas()] }); return r; };
     const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [{ i: 'cnh', t: ['AB','AD','E','C','D','B','AE'][(off + i) % 7] }] }); return r; };
-    const itensRota = function (pre, qtd, off, tipo, locais, saida) {
+    const itensRota = function (pre, qtd, off, tipo, locais, saida, sit_bau) {
       const r = [];
       for (let i = 0; i < qtd; i++) {
         const l = [{ i: 'truck', b: veic(pre), t: pick(modelos) }, { i: 'clock', t: 'Saída' + (saida ? ' prevista: ' : ': ') + ('0' + (6 + Math.floor(rnd() * 9))).slice(-2) + ':' + pick(['00','15','30','45']) }];
         if (locais) l.push({ i: 'pin', t: locais[i % locais.length] });
         l.push({ i: 'route', t: tipo });
         if (i % 3 === 0) l.push({ i: 'note', t: pick(['Cliente pediu entrega até 11h','Levar canhoto assinado','Retorna via CD 24','Carga frágil']) });
+        if (sit_bau && i === 0) { r.push({ foto: '', titulo: 'Baú HVY-1354', alerta: 'Sem motorista e veículo', linhas: [{ i: 'box', b: 'Baú HVY-1354', t: 'Cargo 815' }, { i: 'clock', t: 'Saída prevista: Hoje 11:47' }, { i: 'pin', t: 'Crateús' }, { i: 'route', t: tipo }, { i: 'note', t: 'teste observação' }] }); continue; }
         r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], alerta: '', linhas: l });
       }
       return r;
@@ -1280,7 +1282,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       return [
         col('veiculos', 'check', 'Veículos disponíveis', itensVeic(pre, 2 + (k * 3) % 7)),
         col('motoristas', 'user', 'Motoristas disponíveis', itensMot(2 + (k * 2) % 6, k * 3)),
-        col('programada', 'event', 'Programada', itensRota(pre, (k * 3) % 4, 2 + k, 'Entregas', null, true)),
+        col('programada', 'event', 'Programada', itensRota(pre, 1 + (k * 3) % 4, 2 + k, 'Entregas', null, true, true)),
         col('carregando', 'box', 'Carregando', itensRota(pre, (k * 5) % 5, 6 + k, 'Entregas', null, true)),
         col('emrota', 'truck', 'Em rota', itensRota(pre, 3 + (k * 4) % 8, 10 + k, 'Entregas', ['Caucaia, Maracanaú','Pacatuba','Sobral','Juazeiro do Norte','Aquiraz, Eusébio'])),
         col('retornando', 'back', 'Retornando', itensRota(pre, (k * 7) % 4, 3 + k, 'Abastecimento', ['Retornando ao CD']))

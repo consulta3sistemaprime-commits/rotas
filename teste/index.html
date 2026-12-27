@@ -264,8 +264,10 @@
   .card.rota { align-items: flex-start; }
   .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
   .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
-  .card.duplo .faixa { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .5rem; }
-  .card.duplo .faixa .chip { margin-top: 0; align-self: flex-start; flex: none; }
+  .card.duplo .faixa { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .4rem .5rem; margin-bottom: .5rem; }
+  .card.duplo .faixa .chip { margin-left: auto; max-width: 100%; min-width: 0; }
+  .card.duplo .faixa .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.duplo .faixa .chip { margin-top: 0; align-self: flex-start; }
   .card.duplo .placa-veic { display: inline-block; background: #eef2f7; border-radius: .5rem; padding: .05rem .4rem; }
   .card.duplo .modelo-linha, .card.duplo .met-linha { display: inline; margin: 0; color: #4b5563; font-size: .82em; }
   .card.duplo .modelo-linha { white-space: normal; }
@@ -1509,7 +1511,7 @@ function formatarLinhaVeiculo(l) {
       const tem = l.v !== null && l.v !== undefined;
       const estado = tem ? (l.v > 0 ? 'Rodando' : 'Parado') : '';
       const chave = l.ig ? '<span class="ig ' + (lig ? 'ig-on' : 'ig-off') + '" title="Ignição ' + esc(String(l.ig).toLowerCase()) + '">' + iconeLinha('chave') + '</span>' : '';
-      const txt = tem ? (l.v > 0 ? esc(l.v) + ' km/h' : 'Parado • 0 km/h') : '';
+      const txt = tem ? (esc(l.v) + ' km/h') : '';
       return '<div class="lin barra-st">' + chave + '<span class="st-txt">' + txt + '</span>' + (l.h ? '<span class="st-hora">' + esc(l.h) + '</span>' : '') + '</div>';
     }
     if (l.i === 'cnh') {

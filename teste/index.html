@@ -266,11 +266,19 @@
   .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
   .card.duplo .faixa { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .5rem; }
   .card.duplo .faixa .chip { margin-top: 0; align-self: flex-start; flex: none; }
-  .card.duplo .placa-veic { display: inline-block; background: #eef2f7; border-radius: .5rem; padding: .1rem .55rem; }
+  .card.duplo .placa-veic { display: inline-block; background: #eef2f7; border-radius: .5rem; padding: .05rem .4rem; }
   .card.duplo .modelo-linha, .card.duplo .met-linha { display: inline; margin: 0; color: #4b5563; font-size: .82em; }
   .card.duplo .modelo-linha { white-space: normal; }
   .card.duplo .met-linha::before { content: ' • '; }
+  .lin.bl > span { display: flex; flex-direction: column; min-width: 0; }
+  .lin.bl .lab { font-size: .62em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475569; }
+  .lin.bl .val { font-weight: 700; color: var(--texto); }
+  .card.duplo .detalhes .grp + .grp { border-top: 1px solid #e5e7eb; margin-top: .45rem; padding-top: .45rem; }
+  .bts { display: inline-flex; gap: .25rem; margin-left: .35rem; vertical-align: middle; white-space: nowrap; }
+  .bts .ib { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: .45rem; border: 2px solid #e8963a; background: #fdf0e0; color: #d9791a; }
+  .bts .ib .ic { width: 1em; height: 1em; color: #d9791a; fill: currentColor; }
   .lin.barra-st { background: #f1f5f9; border-radius: .6rem; padding: .35rem .6rem; align-items: center; }
+  .lin.barra-st { flex-wrap: wrap; row-gap: 0; }
   .lin.barra-st > * { flex: none; }
   .lin.barra-st .st-txt { font-weight: 600; white-space: nowrap; margin-left: .45rem; }
   .lin.barra-st .st-hora { margin-left: auto; padding-left: .5rem; color: #475569; white-space: nowrap; font-size: .85em; }
@@ -1480,13 +1488,13 @@ function formatarLinhaVeiculo(l) {
     return esc(m[1].replace(/^Saída prevista$/, 'Saída')) + ': <span class="nq">' + esc(m[2]) + '</span>';
   }
 
-  function linhaHtml(l) {
+  function linhaHtml(l, extra) {
     if (l.i === 'stars') return '<div class="lin">' + estrelasHtml(l.estrelas, l.max) + '</div>';
     if (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer') {
       // placa, modelo e metragem: cada um na sua linha
       let mod = l.t || '', met = l.m || '';
       if (!met) { const mm = String(mod).match(/^(.*?)\s*\(([^)]+)\)\s*$/); if (mm) { mod = mm[1].trim(); met = mm[2]; } }
-      const html = (l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' : '') +
+      const html = (l.b ? '<span class="placa-veic">' + esc(l.b) + '</span>' + (extra || '') : '') +
         (mod ? '<span class="modelo-linha">' + esc(mod) + '</span>' : '') +
         (met ? '<span class="met-linha">' + esc(met) + '</span>' : '');
       return '<div class="lin">' + iconeLinha(l.i) + '<span>' + html + '</span></div>';
@@ -1523,7 +1531,11 @@ function formatarLinhaVeiculo(l) {
 
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
     if (detalhes.length && CFG.layoutCartao === 'duplo') {
-      const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
+      let usouBt = false;
+      const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(function (l) {
+        if (!usouBt && l.b && (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer')) { usouBt = true; return linhaHtml(l, botoesMini(it)); }
+        return linhaHtml(l);
+      }).join('');
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       // faixa de cima: alerta à esquerda, tipo de rota à direita
       const faixa = (it.alerta || tipo)
@@ -1531,12 +1543,11 @@ function formatarLinhaVeiculo(l) {
           (tipo ? '<div class="chip">' + iconeLinha('route') + '<span>' + esc(tipo.t) + '</span></div>' : '') + '</div>'
         : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
-      // ordem do bloco de baixo: localização e status do rastreador primeiro, depois saída, cidade, responsável e observação
-      const ORD = ['gps', 'speed', 'clock', 'sync', 'pin', 'person', 'note'];
-      const det = detalhes.filter(function (l) { return l.i !== 'route'; })
-        .sort(function (a, b) { return ORD.indexOf(a.i) - ORD.indexOf(b.i); });
+      const por = function (i) { return detalhes.filter(function (l) { return l.i === i; }); };
+      const bloco1 = por('gps').map(blocoDet).concat(por('speed').map(linhaHtml)).join('');
+      const bloco2 = ['clock', 'sync', 'pin', 'person', 'note'].map(function (i) { return por(i).map(blocoDet).join(''); }).join('');
       return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + ident + '</div></div>' +
-             '<div class="detalhes">' + det.map(linhaHtml).join('') + '</div>' + botoesHtml(it) + '</div>';
+             '<div class="detalhes">' + (bloco1 ? '<div class="grp">' + bloco1 + '</div>' : '') + '<div class="grp">' + bloco2 + '</div></div>' + (usouBt ? '' : botoesHtml(it)) + '</div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;
@@ -1554,6 +1565,25 @@ function formatarLinhaVeiculo(l) {
       (a.h ? '<a class="bt" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico">' + iconeLinha('historico') + '<span>Histórico</span></a>' : '') +
       (a.m ? '<a class="bt" href="' + esc(a.m) + '" target="_blank" rel="noopener" title="Ver no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
       '</div>';
+  }
+  // botões pequenos ao lado da placa (cartão de rota): posição no Google Maps e histórico
+  function botoesMini(it) {
+    const a = it.acoes;
+    if (!a || !(a.h || a.m)) return '';
+    const on = CFG.botoesCartao === true || (CFG.botoesCartao !== false && ehCelular());
+    if (!on) return '';
+    return '<span class="bts">' +
+      (a.m ? '<a class="ib" href="' + esc(a.m) + '" target="_blank" rel="noopener" title="Ver posição no Google Maps">' + iconeLinha('pin') + '</a>' : '') +
+      (a.h ? '<a class="ib" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico do veículo">' + iconeLinha('historico') + '</a>' : '') +
+      '</span>';
+  }
+  // bloco de detalhe com título pequeno em cima e valor em destaque (cartão de rota)
+  function blocoDet(l) {
+    const T = { gps: 'Localização atual', clock: 'Saída prevista', sync: 'Atualizado', pin: 'Destino', person: 'Responsável', note: 'Observação' };
+    let v = String(l.t || '');
+    if (l.i === 'clock') v = v.replace(/^Sa[ií]da( prevista)?:\s*/i, '');
+    if (l.i === 'sync') v = v.replace(/^Atualizado:\s*/i, '');
+    return '<div class="lin bl">' + iconeLinha(l.i) + '<span><span class="lab">' + T[l.i] + '</span><span class="val">' + esc(v) + '</span></span></div>';
   }
   function chaveItem(it) { return (it.foto || '') + '|' + (it.titulo || '') + '|' + (it.alerta || '') + '|' + (it.acoes ? (it.acoes.h || '') + (it.acoes.m || '') : ''); }
 

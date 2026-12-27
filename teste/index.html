@@ -274,9 +274,11 @@
   .lin.bl .lab { font-size: .62em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475569; }
   .lin.bl .val { font-weight: 700; color: var(--texto); }
   .card.duplo .detalhes .grp + .grp { border-top: 1px solid #e5e7eb; margin-top: .45rem; padding-top: .45rem; }
-  .bts { display: inline-flex; gap: .25rem; margin-left: .35rem; vertical-align: middle; white-space: nowrap; }
-  .bts .ib { display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: .45rem; border: 2px solid #e8963a; background: #fdf0e0; color: #d9791a; }
-  .bts .ib .ic { width: 1em; height: 1em; color: #d9791a; fill: currentColor; }
+  .bts { display: flex; gap: .5rem; margin-top: .45rem; }
+  .card.duplo .faixa .chip { background: #e8f4f5; border: 1px solid #9fcfd3; color: #1f4e5a; font-weight: 600; }
+  .card.duplo .faixa .chip .ic { width: 1em; height: 1em; color: #1f4e5a; }
+  .bts .ib { display: inline-flex; align-items: center; justify-content: center; width: 2.1em; height: 2.1em; border-radius: .55rem; border: 2px solid #e8963a; background: #fdf0e0; color: #d9791a; }
+  .bts .ib .ic { width: 1.15em; height: 1.15em; color: #d9791a; fill: currentColor; }
   .lin.barra-st { background: #f1f5f9; border-radius: .6rem; padding: .35rem .6rem; align-items: center; }
   .lin.barra-st { flex-wrap: wrap; row-gap: 0; }
   .lin.barra-st > * { flex: none; }
@@ -1160,6 +1162,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
       speed: '',         // ignição / velocidade / hora do rastreador
       historico: '',     // botão de histórico do veículo
       chave: '',         // ignição (verde = ligada, vermelha = desligada)
+      pushpin: '',       // etiqueta "Tipo: ..." do card de rota
       cavalo: '',        // cavalo mecânico (caminhão-trator)
       trailer: '',       // baú / semi-reboque
       box: '',
@@ -1208,6 +1211,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     speed:  'M20.38 8.57l-1.23 1.85a8 8 0 0 1-.22 7.58H5.07A8 8 0 0 1 15.58 6.85l1.85-1.23A10 10 0 0 0 3.35 19a2 2 0 0 0 1.72 1h13.85a2 2 0 0 0 1.74-1 10 10 0 0 0-.27-10.44zm-9.79 6.84a2 2 0 0 0 2.83 0l5.66-8.49-8.49 5.66a2 2 0 0 0 0 2.83z',
     historico: 'M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z',
     chave:  'M12.65 10A5.99 5.99 0 0 0 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6a5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
+    pushpin:'M16 9V4h1c.55 0 1-.45 1-1s-.45-1-1-1H7c-.55 0-1 .45-1 1s.45 1 1 1h1v5c0 1.66-1.34 3-3 3v2h5.97v7l1 1 1-1v-7H19v-2c-1.66 0-3-1.34-3-3z',
     cavalo: 'M2 6a1 1 0 0 1 1-1h6.5a1 1 0 0 1 .8.4L13.5 10H15v4h7v2H2zM5.5 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM18 16a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     trailer:'M2 4h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM1 15.5h21V17H1zM6.5 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
     box:    'M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-5 12H9v-2h6v2zm5-7H4V4h16v3z',
@@ -1533,21 +1537,20 @@ function formatarLinhaVeiculo(l) {
     if (detalhes.length && CFG.layoutCartao === 'duplo') {
       let usouBt = false;
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(function (l) {
-        if (!usouBt && l.b && (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer')) { usouBt = true; return linhaHtml(l, botoesMini(it)); }
         return linhaHtml(l);
       }).join('');
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       // faixa de cima: alerta à esquerda, tipo de rota à direita
       const faixa = (it.alerta || tipo)
         ? '<div class="faixa">' + (it.alerta ? '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>' : '<span></span>') +
-          (tipo ? '<div class="chip">' + iconeLinha('route') + '<span>' + esc(tipo.t) + '</span></div>' : '') + '</div>'
+          (tipo ? '<div class="chip">' + iconeLinha('pushpin') + '<span>Tipo: ' + esc(tipo.t) + '</span></div>' : '') + '</div>'
         : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; }); };
-      const bloco1 = por('gps').map(blocoDet).concat(por('speed').map(linhaHtml)).join('');
+      const bloco1 = por('gps').map(blocoDet).concat(por('speed').map(linhaHtml)).join('') + botoesMini(it);
       const bloco2 = ['clock', 'sync', 'pin', 'person', 'note'].map(function (i) { return por(i).map(blocoDet).join(''); }).join('');
       return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + ident + '</div></div>' +
-             '<div class="detalhes">' + (bloco1 ? '<div class="grp">' + bloco1 + '</div>' : '') + '<div class="grp">' + bloco2 + '</div></div>' + (usouBt ? '' : botoesHtml(it)) + '</div>';
+             '<div class="detalhes">' + (bloco1 ? '<div class="grp">' + bloco1 + '</div>' : '') + '<div class="grp">' + bloco2 + '</div></div></div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

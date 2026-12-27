@@ -276,6 +276,13 @@
   .lin.bl .lab { font-size: .62em; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475569; }
   .lin.bl .val { font-weight: 700; color: var(--texto); }
   .card.duplo .detalhes .grp + .grp { border-top: 1px solid #e5e7eb; margin-top: .45rem; padding-top: .45rem; }
+  #ovMapa { position: fixed; inset: 0; z-index: 9999; background: rgba(15,23,42,.72); display: flex; align-items: center; justify-content: center; padding: 3vh 3vw; }
+  #ovMapa .caixa { width: 100%; height: 100%; max-width: 1400px; background: #fff; border-radius: 1rem; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+  #ovMapa .topo-ov { display: flex; align-items: center; gap: 1rem; padding: .7rem 1rem; background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 1.15rem; }
+  #ovMapa .topo-ov b { flex: 1; }
+  #ovMapa .ext { color: #0e7490; font-size: .85em; text-decoration: none; }
+  #ovMapa .fechar { background: #dc2626; color: #fff; border: 0; border-radius: .6rem; padding: .6rem 1.2rem; font: 700 1.05rem inherit; font-family: inherit; cursor: pointer; }
+  #ovMapa iframe { flex: 1; width: 100%; border: 0; }
   .bts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; margin-top: .4rem; }
   .card.duplo .rodape .chip { background: #e8f4f5; border: 1px solid #9fcfd3; color: #1f4e5a; font-weight: 600; }
   .card.duplo .rodape .chip .ic { width: 1em; height: 1em; color: #1f4e5a; }
@@ -1092,6 +1099,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     },
     cacheFotosDias: 7,
     layoutCartao: 'duplo',   // 'foto-cheia' (foto ocupa toda a altura do cartão) | 'lado' (foto redonda à esquerda) | 'duplo' (foto em cima, detalhes embaixo)
+    mapaPosicaoSegundos: 120,   // o mapa da posição abre dentro do painel e fecha sozinho após este tempo
     botoesCartao: true,   // botões Histórico/Posição nos cards de rota: true (sempre), 'auto' (só no celular) ou false
     animacoes: true,      // false = desliga todas as animações
 
@@ -1567,7 +1575,7 @@ function formatarLinhaVeiculo(l) {
     if (!on) return '';
     return '<div class="acoes">' +
       (a.h ? '<a class="bt" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico">' + iconeLinha('historico') + '<span>Histórico</span></a>' : '') +
-      (a.m ? '<a class="bt" href="' + esc(a.m) + '" target="_blank" rel="noopener" title="Ver no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
+      (a.m ? '<a class="bt" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(urlMapaEmbed(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" title="Ver no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
       '</div>';
   }
   // botões pequenos ao lado da placa (cartão de rota): posição no Google Maps e histórico
@@ -1577,7 +1585,7 @@ function formatarLinhaVeiculo(l) {
     const on = CFG.botoesCartao === true || (CFG.botoesCartao !== false && ehCelular());
     if (!on) return '';
     return '<span class="bts">' +
-      (a.m ? '<a class="ib" href="' + esc(a.m) + '" target="_blank" rel="noopener" title="Ver posição no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
+      (a.m ? '<a class="ib" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(urlMapaEmbed(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" title="Ver posição no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
       (a.h ? '<a class="ib" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico do veículo">' + iconeLinha('historico') + '<span>Histórico</span></a>' : '') +
       '</span>';
   }
@@ -1687,6 +1695,42 @@ function formatarLinhaVeiculo(l) {
     });
     ajustarBarra();
   }
+
+  // ---- posição do veículo dentro do painel (janela com botão Fechar; ideal para TV em quiosque) ----
+  function placaDoItem(it) { const l = (it.linhas || []).filter(function (x) { return x.b && (x.i === 'truck' || x.i === 'cavalo' || x.i === 'trailer'); })[0]; return l ? l.b : (it.titulo || ''); }
+  // link do Google Maps -> versão "embed" (aceita ser exibida dentro de uma janela do painel); vazio se não der para converter
+  function urlMapaEmbed(u) {
+    const m = String(u || '').match(/[?&](?:q|query)=(-?\d+(?:\.\d+)?)[,%2C]+\s*(-?\d+(?:\.\d+)?)/i);
+    return m ? 'https://maps.google.com/maps?q=' + m[1] + ',' + m[2] + '&z=16&output=embed' : '';
+  }
+  let ovTimer = null, ovPausei = false;
+  function fecharMapa() {
+    const ov = document.getElementById('ovMapa');
+    if (ov) ov.remove();
+    clearTimeout(ovTimer);
+    if (ovPausei) { ovPausei = false; definirPausa(false); }
+  }
+  function abrirMapa(embed, placa, original) {
+    fecharMapa();
+    const ov = document.createElement('div');
+    ov.id = 'ovMapa';
+    ov.innerHTML = '<div class="caixa"><div class="topo-ov"><b>' + (placa ? esc(placa) + ' · ' : '') + 'Posição atual</b>' +
+      '<a class="ext" href="' + esc(original) + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
+      '<button type="button" class="fechar">✕ Fechar</button></div>' +
+      '<iframe src="' + esc(embed) + '" loading="eager" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
+    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('fechar')) fecharMapa(); });
+    document.body.appendChild(ov);
+    if (!pausado) { ovPausei = true; definirPausa(true); }   // congela troca de telas e rolagem enquanto o mapa está aberto
+    clearTimeout(ovTimer);
+    ovTimer = setTimeout(fecharMapa, (CFG.mapaPosicaoSegundos || 120) * 1000);   // fecha sozinho, para a TV nunca ficar presa
+  }
+  document.addEventListener('click', function (e) {
+    const a = e.target.closest && e.target.closest('a[data-mapa]');
+    if (!a || !a.dataset.mapa) return;   // sem coordenadas: segue o link normal (nova aba)
+    e.preventDefault();
+    abrirMapa(a.dataset.mapa, a.dataset.placa, a.href);
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMapa(); });
 
   function atualizarPausa() {
     const box = document.getElementById('pontos');

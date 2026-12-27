@@ -1133,6 +1133,17 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .card.duplo .caixa-det .loc small { font-size: .85em; }
   .card.duplo .caixa-det .tl { margin-top: .6em; }
   .card.duplo .caixa-det .tl .lin { padding: .25em 0; gap: .65em; }
+  /* ajustes: placa, ignição só com ícone, velocidade e data */
+  .card.duplo .topo { gap: .6em; }
+  .card.duplo .foto { width: 5.3em; height: 5.3em; }
+  .card.duplo .txt { min-width: 0; }
+  .card.duplo .placa-pill { max-width: 100%; font-size: 1em; padding: .2em .55em; gap: .35em; }
+  .card.duplo .pills { gap: .35em; }
+  .card.duplo .ig-pill { padding: .3em .45em; }
+  .card.duplo .lin.barra-st { padding: .55em .6em; gap: .3em; }
+  .card.duplo .lin.barra-st > .ic { width: 1.45em; height: 1.45em; }
+  .card.duplo .lin.barra-st .st-txt { font-size: 1.3em; }
+  .card.duplo .lin.barra-st .st-hora { font-size: .95em; padding-left: .2em; }
 </style>
 </head>
 <body>
@@ -1680,8 +1691,7 @@ function formatarLinhaVeiculo(l) {
       let igHtml = '';
       if (spd && spd.ig) {
         const lg = /lig/i.test(spd.ig) && !/desl/i.test(spd.ig);
-        igHtml = '<span class="ig-pill ' + (lg ? 'on' : 'off') + '">' + iconeLinha('chave') +
-          '<span>Ignição: ' + (lg ? 'Ligada' : 'Desligada') + '</span></span>';
+        igHtml = '<span class="ig-pill ' + (lg ? 'on' : 'off') + '" title="Ignição ' + (lg ? 'ligada' : 'desligada') + '">' + iconeLinha('chave') + '</span>';
       }
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
@@ -1689,8 +1699,8 @@ function formatarLinhaVeiculo(l) {
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
       const botoes = botoesMini(it);
       const fileira = function (h) { return h ? '<div class="pills">' + h + '</div>' : ''; };
-      const linha1 = fileira(modelos.join('') + igHtml);
-      const linha2 = fileira(tipoHtml + botoes);
+      const linha1 = fileira(modelos.join('') + igHtml + tipoHtml);
+      const linha2 = fileira(botoes);
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; })[0]; };
       const gps = por('gps'), sp = por('speed');
       const localHtml = gps ? '<div class="loc">' + iconeLinha('pin') + '<span><small>Localização Atual</small><b>' + esc(gps.t) + '</b></span></div>' : '';

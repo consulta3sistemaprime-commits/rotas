@@ -10,11 +10,11 @@
   /* Valores padrão. Para ajustar, mexa em CFG.tamanhos no começo do script (ele sobrescreve estes). */
   :root {
     --fonte-base: clamp(12px, 0.95vw, 32px);
-    --gap-colunas: .6rem;
+    --gap-colunas: .25rem;
     --foto: 4.8rem; --foto-larg: 5.6rem;
     --f-cab: 1.4rem; --f-contador: 1.35rem; --f-titulo: 1.35rem; --f-texto: 1.05rem; --f-alerta: 1.15rem;
     --ic-cab: 1.9rem; --ic-lin: 1.25rem; --ic-alerta: 1.35rem;
-    --gap-cards: .6rem; --pad-card: .65rem .8rem;
+    --gap-cards: .3rem; --pad-card: .55rem .5rem;
     --espaco-loop: 14rem;
     --h-barra: 5.4rem; --logo: 3.9rem; --ico-tela: 3.4rem; --f-barra: 1.9rem; --f-hora: 3rem; --f-data: 1.05rem;
     --barra-fundo: #4a2c10; --barra-fundo2: #1f1209; --barra-texto: #fff; --barra-data: #f7b733; --barra-destaque: #f7931e;
@@ -1157,6 +1157,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .card.duplo .pills .mod-pill, .card.duplo .pills .tipo-pill { font-size: .9em; padding: .35em .55em; }
   .card.duplo .pills .bts { display: flex; flex: 1; }
   .card.duplo .pills .bts .ib { flex: 1; justify-content: center; }
+  /* ajustes: menos espaço entre colunas, mais área útil no card e velocidade menor */
+  .card.duplo { padding: .55em; }
+  .card.duplo .caixa-det { padding: .4em; }
+  .card.duplo .caixa-det .loc { padding: .55em .6em; }
+  .card.duplo .lin.barra-st { padding: .5em; gap: .25em; flex-wrap: wrap; }
+  .card.duplo .lin.barra-st > .ic { width: 1.25em; height: 1.25em; }
+  .card.duplo .lin.barra-st .st-txt { font-size: 1.1em; }
+  .card.duplo .lin.barra-st .ig .ic { width: 1.2em; height: 1.2em; }
+  .card.duplo .lin.barra-st .st-hora { font-size: .85em; padding-left: 0; }
 </style>
 </head>
 <body>
@@ -1236,7 +1245,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
 
     tamanhos: {
       fonteBase: 'clamp(12px, 0.95vw, 32px)',
-      gapColunas: 0.6,
+      gapColunas: 0.25,
       fotoCard: 4.8,
       fotoLargura: 5.6,      // largura da foto no layout 'foto-cheia'
       fonteCabecalho: 1.4,
@@ -1247,8 +1256,8 @@ svg.leaflet-image-layer.leaflet-interactive path {
       iconeCabecalho: 1.9,
       iconeLinha: 1.25,
       iconeAlerta: 1.35,
-      gapCards: 0.6,
-      paddingCard: '0.65rem 0.8rem',
+      gapCards: 0.3,
+      paddingCard: '0.55rem 0.5rem',
       alturaBarra: 5.4,
       alturaLogo: 3.9,
       fonteTituloBarra: 1.9,

@@ -264,6 +264,16 @@
   .card.rota { align-items: flex-start; }
   .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
   .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
+  .card.duplo .faixa { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; margin-bottom: .5rem; }
+  .card.duplo .faixa .chip { margin-top: 0; align-self: flex-start; flex: none; }
+  .card.duplo .placa-veic { display: inline-block; background: #eef2f7; border-radius: .5rem; padding: .1rem .55rem; }
+  .card.duplo .modelo-linha, .card.duplo .met-linha { display: inline; margin: 0; color: #4b5563; font-size: .82em; }
+  .card.duplo .modelo-linha { white-space: normal; }
+  .card.duplo .met-linha::before { content: ' • '; }
+  .lin.barra-st { background: #f1f5f9; border-radius: .6rem; padding: .35rem .6rem; align-items: center; }
+  .lin.barra-st > * { flex: none; }
+  .lin.barra-st .st-txt { font-weight: 600; white-space: nowrap; margin-left: .45rem; }
+  .lin.barra-st .st-hora { margin-left: auto; padding-left: .5rem; color: #475569; white-space: nowrap; font-size: .85em; }
   .card.duplo .alerta { background: #fff3cd; border-radius: .5rem; padding: .2rem .55rem; align-self: flex-start; font-size: calc(var(--f-alerta) * .9); }
   .card.duplo .chip { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; margin-top: .15rem; padding: .2rem .65rem; border-radius: 2rem;
     background: #eef2f5; color: #2b303a; font-size: calc(var(--f-texto) * .9); font-weight: 600; }
@@ -1483,11 +1493,11 @@ function formatarLinhaVeiculo(l) {
     }
     if (l.i === 'speed') {
       const lig = /lig/i.test(l.ig || '') && !/desl/i.test(l.ig || '');
-      const partes = [];
-      if (l.ig) partes.push('<span class="ig ' + (lig ? 'ig-on' : 'ig-off') + '" title="Ignição ' + esc(String(l.ig).toLowerCase()) + '">' + iconeLinha('chave') + '</span>');
-      if (l.v !== null && l.v !== undefined) partes.push('<span class="nq">' + esc(l.v) + ' km/h</span>');
-      if (l.h) partes.push('<span class="nq">' + esc(l.h) + '</span>');
-      return '<div class="lin">' + iconeLinha('speed') + '<span class="rastro">' + partes.join(' ') + '</span></div>';
+      const tem = l.v !== null && l.v !== undefined;
+      const estado = tem ? (l.v > 0 ? 'Rodando' : 'Parado') : '';
+      const chave = l.ig ? '<span class="ig ' + (lig ? 'ig-on' : 'ig-off') + '" title="Ignição ' + esc(String(l.ig).toLowerCase()) + '">' + iconeLinha('chave') + '</span>' : '';
+      const txt = tem ? (l.v > 0 ? esc(l.v) + ' km/h' : 'Parado • 0 km/h') : '';
+      return '<div class="lin barra-st">' + chave + '<span class="st-txt">' + txt + '</span>' + (l.h ? '<span class="st-hora">' + esc(l.h) + '</span>' : '') + '</div>';
     }
     if (l.i === 'cnh') {
       const t = String(l.t || ''), top = /E/.test(t) ? 'E' : /D/.test(t) ? 'D' : /C/.test(t) ? 'C' : 'B';
@@ -1514,9 +1524,19 @@ function formatarLinhaVeiculo(l) {
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
     if (detalhes.length && CFG.layoutCartao === 'duplo') {
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(linhaHtml).join('');
-      return '<div class="card duplo' + nova_ + '"><div class="topo">' + img + '<div class="txt">' + cabeca + ident + '</div></div>' +
-             '<div class="detalhes">' + detalhes.filter(function (l) { return l.i !== 'route'; }).map(linhaHtml).join('') +
-             detalhes.filter(function (l) { return l.i === 'route'; }).map(function (l) { return '<div class="chip">' + iconeLinha('route') + '<span>' + esc(l.t) + '</span></div>'; }).join('') + '</div>' + botoesHtml(it) + '</div>';
+      const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
+      // faixa de cima: alerta à esquerda, tipo de rota à direita
+      const faixa = (it.alerta || tipo)
+        ? '<div class="faixa">' + (it.alerta ? '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>' : '<span></span>') +
+          (tipo ? '<div class="chip">' + iconeLinha('route') + '<span>' + esc(tipo.t) + '</span></div>' : '') + '</div>'
+        : '';
+      const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
+      // ordem do bloco de baixo: localização e status do rastreador primeiro, depois saída, cidade, responsável e observação
+      const ORD = ['gps', 'speed', 'clock', 'sync', 'pin', 'person', 'note'];
+      const det = detalhes.filter(function (l) { return l.i !== 'route'; })
+        .sort(function (a, b) { return ORD.indexOf(a.i) - ORD.indexOf(b.i); });
+      return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + ident + '</div></div>' +
+             '<div class="detalhes">' + det.map(linhaHtml).join('') + '</div>' + botoesHtml(it) + '</div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

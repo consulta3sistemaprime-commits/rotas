@@ -282,7 +282,8 @@
   #ovMapa .topo-ov b { flex: 1; }
   #ovMapa .ext { color: #0e7490; font-size: .85em; text-decoration: none; }
   #ovMapa .fechar { background: #dc2626; color: #fff; border: 0; border-radius: .6rem; padding: .6rem 1.2rem; font: 700 1.05rem inherit; font-family: inherit; cursor: pointer; }
-  #ovMapa iframe { flex: 1; width: 100%; border: 0; }
+  #ovMapa .lfpos { flex: 1; width: 100%; }
+  #ovMapa small { font-weight: 400; color: #475569; }
   .bts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; margin-top: .4rem; }
   .card.duplo .rodape .chip { background: #e8f4f5; border: 1px solid #9fcfd3; color: #1f4e5a; font-weight: 600; }
   .card.duplo .rodape .chip .ic { width: 1em; height: 1em; color: #1f4e5a; }
@@ -1575,7 +1576,7 @@ function formatarLinhaVeiculo(l) {
     if (!on) return '';
     return '<div class="acoes">' +
       (a.h ? '<a class="bt" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico">' + iconeLinha('historico') + '<span>Histórico</span></a>' : '') +
-      (a.m ? '<a class="bt" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(urlMapaEmbed(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" title="Ver no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
+      (a.m ? '<a class="bt" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(coordsMapa(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" data-hora="' + esc(horaDoItem(it)) + '" title="Ver no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
       '</div>';
   }
   // botões pequenos ao lado da placa (cartão de rota): posição no Google Maps e histórico
@@ -1585,7 +1586,7 @@ function formatarLinhaVeiculo(l) {
     const on = CFG.botoesCartao === true || (CFG.botoesCartao !== false && ehCelular());
     if (!on) return '';
     return '<span class="bts">' +
-      (a.m ? '<a class="ib" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(urlMapaEmbed(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" title="Ver posição no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
+      (a.m ? '<a class="ib" href="' + esc(a.m) + '" target="_blank" rel="noopener" data-mapa="' + esc(coordsMapa(a.m)) + '" data-placa="' + esc(placaDoItem(it)) + '" data-hora="' + esc(horaDoItem(it)) + '" title="Ver posição no Google Maps">' + iconeLinha('pin') + '<span>Posição</span></a>' : '') +
       (a.h ? '<a class="ib" href="' + esc(a.h) + '" target="_blank" rel="noopener" title="Histórico do veículo">' + iconeLinha('historico') + '<span>Histórico</span></a>' : '') +
       '</span>';
   }
@@ -1698,28 +1699,43 @@ function formatarLinhaVeiculo(l) {
 
   // ---- posição do veículo dentro do painel (janela com botão Fechar; ideal para TV em quiosque) ----
   function placaDoItem(it) { const l = (it.linhas || []).filter(function (x) { return x.b && (x.i === 'truck' || x.i === 'cavalo' || x.i === 'trailer'); })[0]; return l ? l.b : (it.titulo || ''); }
-  // link do Google Maps -> versão "embed" (aceita ser exibida dentro de uma janela do painel); vazio se não der para converter
-  function urlMapaEmbed(u) {
-    const m = String(u || '').match(/[?&](?:q|query)=(-?\d+(?:\.\d+)?)[,%2C]+\s*(-?\d+(?:\.\d+)?)/i);
-    return m ? 'https://maps.google.com/maps?q=' + m[1] + ',' + m[2] + '&z=16&output=embed' : '';
+  function horaDoItem(it) { const l = (it.linhas || []).filter(function (x) { return x.i === 'speed'; })[0]; return l && l.h ? l.h : ''; }
+  // link do Google Maps ("...maps?q=lat,lng") -> "lat,lng"; vazio se não houver coordenadas
+  function coordsMapa(u) {
+    const m = String(u || '').match(/[?&](?:q|query)=(-?\d+(?:\.\d+)?)(?:,|%2C)\s*(-?\d+(?:\.\d+)?)/i);
+    return m ? m[1] + ',' + m[2] : '';
   }
+  let CHAVE_MAPA_GLOBAL = '';   // chave do CARTO enviada pelo servidor (a mesma do mapa da Divulgação)
   let ovTimer = null, ovPausei = false;
   function fecharMapa() {
     const ov = document.getElementById('ovMapa');
+    if (ovMapa) { try { ovMapa.remove(); } catch (e) {} ovMapa = null; }
     if (ov) ov.remove();
     clearTimeout(ovTimer);
     if (ovPausei) { ovPausei = false; definirPausa(false); }
   }
-  function abrirMapa(embed, placa, original) {
+  let ovMapa = null;
+  function abrirMapa(coords, placa, hora) {
     fecharMapa();
     const ov = document.createElement('div');
     ov.id = 'ovMapa';
-    ov.innerHTML = '<div class="caixa"><div class="topo-ov"><b>' + (placa ? esc(placa) + ' · ' : '') + 'Posição atual</b>' +
-      '<a class="ext" href="' + esc(original) + '" target="_blank" rel="noopener">Abrir no Google Maps</a>' +
-      '<button type="button" class="fechar">✕ Fechar</button></div>' +
-      '<iframe src="' + esc(embed) + '" loading="eager" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe></div>';
+    ov.innerHTML = '<div class="caixa"><div class="topo-ov"><b>' + (placa ? esc(placa) + ' · ' : '') + 'Posição atual' + (hora ? ' <small>(' + esc(hora) + ')</small>' : '') + '</b>' +
+      '<button type="button" class="fechar">✕ Fechar</button></div><div class="lfpos"></div></div>';
     ov.addEventListener('click', function (e) { if (e.target === ov || e.target.classList.contains('fechar')) fecharMapa(); });
     document.body.appendChild(ov);
+    const div = ov.querySelector('.lfpos');
+    if (typeof L === 'undefined') { div.innerHTML = '<div class="vazio">Mapa indisponível</div>'; }
+    else {
+      const c = coords.split(',').map(Number);
+      ovMapa = L.map(div, { zoomControl: true, scrollWheelZoom: true, zoomSnap: 0.5, wheelPxPerZoomLevel: 80, attributionControl: true }).setView(c, 16);
+      ovMapa.attributionControl.setPrefix(false);
+      const k = CHAVE_MAPA_GLOBAL;
+      const url = k ? 'https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png?key=' + encodeURIComponent(k) : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+      L.tileLayer(url, { subdomains: k ? 'abcd' : 'abc', maxZoom: 19, attribution: k ? '&copy; OpenStreetMap &copy; CARTO' : '&copy; OpenStreetMap' }).addTo(ovMapa);
+      L.circleMarker(c, { radius: 11, color: '#fff', weight: 3, fillColor: '#dc2626', fillOpacity: 1 }).addTo(ovMapa)
+        .bindTooltip(placa || 'Veículo', { permanent: true, direction: 'top', offset: [0, -10] });
+      setTimeout(function () { if (ovMapa) ovMapa.invalidateSize(); }, 60);
+    }
     if (!pausado) { ovPausei = true; definirPausa(true); }   // congela troca de telas e rolagem enquanto o mapa está aberto
     clearTimeout(ovTimer);
     ovTimer = setTimeout(fecharMapa, (CFG.mapaPosicaoSegundos || 120) * 1000);   // fecha sozinho, para a TV nunca ficar presa
@@ -1728,7 +1744,7 @@ function formatarLinhaVeiculo(l) {
     const a = e.target.closest && e.target.closest('a[data-mapa]');
     if (!a || !a.dataset.mapa) return;   // sem coordenadas: segue o link normal (nova aba)
     e.preventDefault();
-    abrirMapa(a.dataset.mapa, a.dataset.placa, a.href);
+    abrirMapa(a.dataset.mapa, a.dataset.placa, a.dataset.hora);
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') fecharMapa(); });
 
@@ -2523,6 +2539,7 @@ function formatarLinhaVeiculo(l) {
 
   // monta pontinhos/títulos a partir das telas que o servidor mandou (CD desmarcado em "É CD" some; CD novo aparece)
   function sincronizarTelas(d) {
+    if (d && d.chaveMapa) CHAVE_MAPA_GLOBAL = d.chaveMapa;
     if (!d || !Array.isArray(d.telas) || !d.telas.length || !d.telas.some(function (t) { return /^cd/.test(t.id) || t.id === 'divulgacao'; })) return;
     if (!CFG.telasConfig) CFG.telasConfig = CFG.telas.slice();
     const atual = (CFG.telas[telaIdx] || {}).id;

@@ -325,6 +325,15 @@
   .caixa-det .tl { margin-top: .5rem; padding: 0 .25rem; position: relative; }
   .caixa-det .tl .lin { position: relative; padding: .2rem 0; }
   .caixa-det .tl .lin:not(:last-child)::after { content: ''; position: absolute; left: .55em; top: 1.7em; bottom: -.45em; width: 2px; background: #cbd5e1; }
+  /* fontes um pouco menores no cartão de rota, para evitar quebra de linha */
+  .card.duplo { font-size: calc(var(--f-texto) * .84); }
+  .card.duplo .lin { font-size: calc(var(--f-texto) * .84); }
+  .card.duplo .tit { font-size: calc(var(--f-titulo) * .86); }
+  .card.duplo .placa-pill { white-space: nowrap; font-size: .95em; }
+  .card.duplo .mod-pill, .card.duplo .tipo-pill { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: .85em; }
+  .card.duplo .lin.barra-st .st-txt { font-size: 1.15em; }
+  .card.duplo .caixa-det .loc b { font-weight: 700; font-size: .95em; }
+  .card.duplo .bts .ib { font-size: .7em; }
   .card.duplo .alerta { background: #fff3cd; border-radius: .5rem; padding: .2rem .55rem; align-self: flex-start; font-size: calc(var(--f-alerta) * .9); }
   .card.duplo .chip { display: inline-flex; align-items: center; gap: .4rem; align-self: flex-start; margin-top: .15rem; padding: .2rem .65rem; border-radius: 2rem;
     background: #eef2f5; color: #2b303a; font-size: calc(var(--f-texto) * .9); font-weight: 600; }

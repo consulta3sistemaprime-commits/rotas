@@ -265,9 +265,10 @@
   .card.duplo { flex-direction: column; align-items: stretch; gap: 0; }
   .card.duplo .topo { display: flex; align-items: center; gap: .8rem; }
   .card.duplo .faixa { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .4rem .5rem; margin-bottom: .5rem; }
-  .card.duplo .faixa .chip { margin-left: auto; max-width: 100%; min-width: 0; }
-  .card.duplo .faixa .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card.duplo .faixa .chip { margin-top: 0; align-self: flex-start; }
+  .card.duplo .rodape { margin-top: .5rem; display: flex; }
+  .card.duplo .rodape .chip { max-width: 100%; min-width: 0; }
+  .card.duplo .rodape .chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card.duplo .rodape .chip { margin-top: 0; align-self: flex-start; }
   .card.duplo .placa-veic { display: inline-block; background: #eef2f7; border-radius: .5rem; padding: .05rem .4rem; }
   .card.duplo .modelo-linha, .card.duplo .met-linha { display: inline; margin: 0; color: #4b5563; font-size: .82em; }
   .card.duplo .modelo-linha { white-space: normal; }
@@ -277,8 +278,8 @@
   .lin.bl .val { font-weight: 700; color: var(--texto); }
   .card.duplo .detalhes .grp + .grp { border-top: 1px solid #e5e7eb; margin-top: .45rem; padding-top: .45rem; }
   .bts { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .5rem; margin-top: .4rem; }
-  .card.duplo .faixa .chip { background: #e8f4f5; border: 1px solid #9fcfd3; color: #1f4e5a; font-weight: 600; }
-  .card.duplo .faixa .chip .ic { width: 1em; height: 1em; color: #1f4e5a; }
+  .card.duplo .rodape .chip { background: #e8f4f5; border: 1px solid #9fcfd3; color: #1f4e5a; font-weight: 600; }
+  .card.duplo .rodape .chip .ic { width: 1em; height: 1em; color: #1f4e5a; }
   .bts .ib { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .4rem .5rem; border-radius: .6rem; background: #fdf0e0; border: 1px solid #f0c48f; color: #b45f0c; font-weight: 700; font-size: .85em; text-decoration: none; white-space: nowrap; }
   .bts .ib .ic { width: 1.1em; height: 1.1em; color: #d9791a; fill: currentColor; }
   .bts .ib:active { background: #f8e0c0; }
@@ -1544,16 +1545,14 @@ function formatarLinhaVeiculo(l) {
       }).join('');
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       // faixa de cima: alerta à esquerda, tipo de rota à direita
-      const faixa = (it.alerta || tipo)
-        ? '<div class="faixa">' + (it.alerta ? '<div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div>' : '<span></span>') +
-          (tipo ? '<div class="chip">' + iconeLinha('pushpin') + '<span>Tipo: ' + esc(tipo.t) + '</span></div>' : '') + '</div>'
-        : '';
+      const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
+      const rodape = tipo ? '<div class="rodape"><div class="chip">' + iconeLinha('pushpin') + '<span>Tipo: ' + esc(tipo.t) + '</span></div></div>' : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; }); };
       const bloco1 = por('gps').concat(por('speed')).map(linhaHtml).join('') + botoesMini(it);
       const bloco2 = ['clock', 'sync', 'pin', 'person', 'note'].map(function (i) { return por(i).map(linhaHtml).join(''); }).join('');
       return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + ident + '</div></div>' +
-             '<div class="detalhes">' + (bloco1 ? '<div class="grp">' + bloco1 + '</div>' : '') + '<div class="grp">' + bloco2 + '</div></div></div>';
+             '<div class="detalhes">' + (bloco1 ? '<div class="grp">' + bloco1 + '</div>' : '') + '<div class="grp">' + bloco2 + '</div></div>' + rodape + '</div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

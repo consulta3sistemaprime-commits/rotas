@@ -1144,6 +1144,10 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .card.duplo .lin.barra-st > .ic { width: 1.45em; height: 1.45em; }
   .card.duplo .lin.barra-st .st-txt { font-size: 1.3em; }
   .card.duplo .lin.barra-st .st-hora { font-size: .95em; padding-left: .2em; }
+  .card.duplo .pills:not(:has(.mod-pill ~ .mod-pill)) { flex-wrap: nowrap; }
+  .card.duplo .pills .mod-pill { min-width: 0; }
+  .card.duplo .lin.barra-st .ig { margin-left: auto; }
+  .card.duplo .lin.barra-st .ig .ic { width: 1.4em; height: 1.4em; }
 </style>
 </head>
 <body>
@@ -1688,20 +1692,14 @@ function formatarLinhaVeiculo(l) {
         if (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer') { const p = veicPartes(l); if (p.placa) placas.push(p.placa); if (p.modelo) modelos.push(p.modelo); }
         else outros += linhaHtml(l);
       });
-      let igHtml = '';
-      if (spd && spd.ig) {
-        const lg = /lig/i.test(spd.ig) && !/desl/i.test(spd.ig);
-        igHtml = '<span class="ig-pill ' + (lg ? 'on' : 'off') + '" title="Ignição ' + (lg ? 'ligada' : 'desligada') + '">' + iconeLinha('chave') + '</span>';
-      }
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
       const tipoHtml = tipo ? '<span class="tipo-pill">' + iconeLinha('truck') + '<span>' + esc(tipo.t) + '</span></span>' : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
-      // um botão por fileira: 'm' = Posição, 'h' = Histórico
-      const botao = function (k) { const a = {}; a[k] = (it.acoes || {})[k]; return botoesMini(Object.assign({}, it, { acoes: a })); };
+      const botoes = botoesMini(it);
       const fileira = function (h) { return h ? '<div class="pills">' + h + '</div>' : ''; };
-      const linha1 = fileira(modelos.join('') + igHtml + botao('m'));
-      const linha2 = fileira(tipoHtml + botao('h'));
+      const linha1 = fileira(modelos.join('') + tipoHtml);
+      const linha2 = fileira(botoes);
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; })[0]; };
       const gps = por('gps'), sp = por('speed');
       const localHtml = gps ? '<div class="loc">' + iconeLinha('pin') + '<span><small>Localização Atual</small><b>' + esc(gps.t) + '</b></span></div>' : '';
@@ -1715,7 +1713,7 @@ function formatarLinhaVeiculo(l) {
       const tlHtml = tl.length ? '<div class="tl">' + tl.map(function (x) { return '<div class="lin">' + iconeLinha(x.i) + '<span>' + esc(x.t) + '</span></div>'; }).join('') + '</div>' : '';
       const caixa = (localHtml || tlHtml) ? '<div class="caixa-det">' + localHtml + tlHtml + '</div>' : '';
       return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + placas.join('') + outros + '</div></div>' +
-             linha1 + linha2 + (sp ? linhaHtml(Object.assign({}, sp, { semChave: true })) : '') + caixa + '</div>';
+             linha1 + linha2 + (sp ? linhaHtml(sp) : '') + caixa + '</div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

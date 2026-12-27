@@ -1310,7 +1310,7 @@ svg.leaflet-image-layer.leaflet-interactive path {
     const modelos = ['Uno','Fiorino','Accelo (6)','Accelo (8)','HR (10)','Cargo (12)','Strada','Saveiro'];
     const estrelas = function () { return { i: 'stars', estrelas: 2 + Math.floor(rnd() * 4), max: 5 }; };
     const veic = function (pre, n) { return pre + '-' + (1000 + Math.floor(rnd() * 8999)) + (n ? '' : ''); };
-    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) { const b = i % 5 === 4; r.push({ foto: '', titulo: veic(pre), bau: b, linhas: [b ? { i: 'trailer', t: 'Semi-reboque', m: '15 Metros' } : { i: 'truck', t: pick(modelos) }, estrelas()] }); } return r; };
+    const itensVeic = function (pre, qtd) { const r = []; for (let i = 0; i < qtd; i++) { const b = i % 5 === 4; r.push({ foto: '', titulo: veic(pre), bau: b, linhas: [b ? { i: 'trailer', t: 'Semi-reboque', m: '15 Metros' } : { i: 'truck', t: pick(modelos) }].concat(b ? [] : [{ i: 'gps', t: 'Dentro de CD MARACANAÚ 98' }, { i: 'speed', ig: 'Desligada', v: 0, h: '26/12 19:59' }], [estrelas()]), acoes: { h: 'https://exemplo.com/his/?placa=ABC1D23', m: b ? undefined : 'https://www.google.com/maps?q=-3.8,-38.6' } }); } return r; };
     const itensMot = function (qtd, off) { const r = []; for (let i = 0; i < qtd; i++) r.push({ foto: '', titulo: nomes[(off + i) % nomes.length], linhas: [{ i: 'cnh', t: ['AB','AD','E','C','D','B','AE'][(off + i) % 7] }] }); return r; };
     const itensRota = function (pre, qtd, off, tipo, locais, saida, sit_bau) {
       const r = [];

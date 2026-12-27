@@ -300,18 +300,22 @@
   .card.duplo .topo { align-items: flex-start; }
   .card.duplo .txt { display: flex; flex-direction: column; gap: .35rem; align-items: flex-start; min-width: 0; }
   .card.duplo .veic { display: flex; flex-direction: column; gap: .3rem; align-items: flex-start; }
-  .placa-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .1rem .55rem; border: 2px solid #334155; border-radius: .6rem; background: #fff; font-weight: 800; color: #1e293b; }
+  .placa-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .1rem .55rem; border: 1px solid #94a3b8; border-radius: .6rem; background: #fff; font-weight: 800; color: #1e293b; }
   .placa-pill .ic { width: 1.15em; height: 1.15em; color: #334155; }
-  .placa-pill.trailer { border-color: #c98a3a; } .placa-pill.trailer .ic { color: #c98a3a; }
+  .placa-pill.trailer { border-color: #d9b27a; } .placa-pill.trailer .ic { color: #c98a3a; }
   .mod-pill { background: #eef2f7; color: #475569; border-radius: .5rem; padding: .1rem .55rem; font-size: .85em; }
   .tipo-pill { display: inline-flex; align-items: center; gap: .4rem; padding: .15rem .65rem; border-radius: .6rem; background: #d7f1e8; color: #1f6f55; font-weight: 700; font-size: .9em; }
   .tipo-pill .ic { width: 1.1em; height: 1.1em; color: #1f6f55; }
-  .lin.barra-st { background: #f1f5f9; border-radius: .75rem; padding: .45rem .65rem; margin-top: .6rem; gap: .3rem .4rem; flex-wrap: wrap; }
+  .lin.barra-st { background: #f1f5f9; border-radius: .75rem; padding: .45rem .65rem; margin-top: .6rem; gap: .3rem .4rem; flex-wrap: nowrap; }
   .lin.barra-st .st-txt { font-size: 1.25em; font-weight: 800; margin-left: .1rem; }
   .lin.barra-st.rod .st-txt, .lin.barra-st.rod > .ic { color: #16a34a; }
   .lin.barra-st.par .st-txt, .lin.barra-st.par > .ic { color: #6b7280; }
+  .placa-linha { display: flex; align-items: center; gap: .45rem; }
+  .placa-linha .ig { display: inline-flex; }
+  .placa-linha .ig-on { color: #16a34a; } .placa-linha .ig-off { color: #dc2626; }
+  .placa-linha .ig .ic { width: 1.35em; height: 1.35em; fill: currentColor; }
   .lin.barra-st .ig .ic { width: 1.1em; height: 1.1em; }
-  .lin.barra-st .st-hora { margin-left: auto; display: inline-flex; align-items: center; gap: .3rem; color: #334155; font-size: .78em; white-space: nowrap; }
+  .lin.barra-st .st-hora { margin-left: auto; display: inline-flex; align-items: center; gap: .3rem; color: #334155; font-size: .7em; white-space: nowrap; }
   .lin.barra-st .st-hora .ic { width: 1.05em; height: 1.05em; color: #334155; }
   .bts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .4rem; margin-top: .6rem; }
   .bts .ib { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .45rem .3rem; border-radius: .7rem; background: #fff; border: 1.5px solid #cbd5e1; color: #1e293b; font-weight: 800; font-size: .74em; min-width: 0; text-decoration: none; white-space: nowrap; }
@@ -324,6 +328,7 @@
   .caixa-det .loc b { font-weight: 800; }
   .caixa-det .tl { margin-top: .5rem; padding: 0 .25rem; position: relative; }
   .caixa-det .tl .lin { position: relative; padding: .2rem 0; }
+  .caixa-det .tl .lin > span { overflow-wrap: break-word; min-width: 0; }
   .caixa-det .tl .lin:not(:last-child)::after { content: ''; position: absolute; left: .55em; top: 1.7em; bottom: -.45em; width: 2px; background: #cbd5e1; }
   /* fontes um pouco menores no cartão de rota, para evitar quebra de linha */
   .card.duplo { font-size: calc(var(--f-texto) * .84); }
@@ -1550,11 +1555,11 @@ function formatarLinhaVeiculo(l) {
 
   function abrevMet(m) { return String(m || '').replace(/\s*metros?/i, 'm').trim(); }
   // veículo no cartão de rota: placa em etiqueta com contorno e, embaixo, "modelo • metragem" em etiqueta cinza
-  function veicPill(l) {
+  function veicPill(l, extra) {
     let mod = l.t || '', met = l.m || '';
     if (!met) { const mm = String(mod).match(/^(.*?)\s*\(([^)]+)\)\s*$/); if (mm) { mod = mm[1].trim(); met = mm[2]; } }
     const mm2 = [mod, abrevMet(met)].filter(Boolean).join(' • ');
-    return '<div class="veic">' + (l.b ? '<div class="placa-pill ' + l.i + '">' + iconeLinha(l.i) + '<span>' + esc(l.b) + '</span></div>' : '') +
+    return '<div class="veic">' + (l.b ? '<div class="placa-linha"><div class="placa-pill ' + l.i + '">' + iconeLinha(l.i) + '<span>' + esc(l.b) + '</span></div>' + (extra || '') + '</div>' : '') +
       (mm2 ? '<div class="mod-pill">' + esc(mm2) + '</div>' : '') + '</div>';
   }
   function linhaHtml(l, extra) {
@@ -1575,7 +1580,7 @@ function formatarLinhaVeiculo(l) {
       const chave = l.ig ? '<span class="ig ' + (lig ? 'ig-on' : 'ig-off') + '" title="Ignição ' + esc(String(l.ig).toLowerCase()) + '">' + iconeLinha('chave') + '</span>' : '';
       const hora = l.h ? String(l.h).replace(' ', ' • ') : '';
       return '<div class="lin barra-st ' + (andando ? 'rod' : 'par') + '">' + iconeLinha('speed') +
-        '<span class="st-txt">' + (tem ? esc(l.v) + ' km/h' : '—') + '</span>' + chave +
+        '<span class="st-txt">' + (tem ? esc(l.v) + ' km/h' : '—') + '</span>' + (l.semChave ? '' : chave) +
         (hora ? '<span class="st-hora">' + iconeLinha('calendar') + esc(hora) + '</span>' : '') + '</div>';
     }
     if (l.i === 'cnh') {
@@ -1602,8 +1607,20 @@ function formatarLinhaVeiculo(l) {
 
     // cartão de rota: foto + identificação (motorista, placa, modelo) em cima; saída/destino/responsável embaixo, na largura toda
     if (detalhes.length && CFG.layoutCartao === 'duplo') {
+      // chave de ignição (verde = ligada, vermelha = desligada) ao lado da placa do primeiro veículo
+      const spd = detalhes.filter(function (l) { return l.i === 'speed'; })[0];
+      let chaveUsada = false;
       const ident = linhas.filter(function (l) { return DETALHE.indexOf(l.i) < 0; }).map(function (l) {
-        return (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer') ? veicPill(l) : linhaHtml(l);
+        if (l.i === 'truck' || l.i === 'cavalo' || l.i === 'trailer') {
+          let ex = '';
+          if (!chaveUsada && l.b && spd && spd.ig) {
+            chaveUsada = true;
+            const lg = /lig/i.test(spd.ig) && !/desl/i.test(spd.ig);
+            ex = '<span class="ig ' + (lg ? 'ig-on' : 'ig-off') + '" title="Ignição ' + esc(String(spd.ig).toLowerCase()) + '">' + iconeLinha('chave') + '</span>';
+          }
+          return veicPill(l, ex);
+        }
+        return linhaHtml(l);
       }).join('');
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
@@ -1615,14 +1632,14 @@ function formatarLinhaVeiculo(l) {
       const tl = [];
       const clk = por('clock'), cid = por('pin'), pes = por('person'), nt = por('note'), syn = por('sync');
       if (clk) tl.push({ i: 'clock', t: String(clk.t).replace(/^Sa[ií]da( prevista)?:\s*/i, 'Saída: ') });
-      if (cid) tl.push({ i: 'flag', t: 'Rota: ' + cid.t });
+      if (cid) tl.push({ i: 'flag', t: 'Rota: ' + String(cid.t).replace(/\//g, '/\u200b') });
       if (pes) tl.push({ i: 'person', t: 'Resp.: ' + pes.t });
       if (nt) tl.push({ i: 'note', t: nt.t });
       if (syn) tl.push({ i: 'sync', t: syn.t });
       const tlHtml = tl.length ? '<div class="tl">' + tl.map(function (x) { return '<div class="lin">' + iconeLinha(x.i) + '<span>' + esc(x.t) + '</span></div>'; }).join('') + '</div>' : '';
       const caixa = (localHtml || tlHtml) ? '<div class="caixa-det">' + localHtml + tlHtml + '</div>' : '';
       return '<div class="card duplo' + nova_ + '">' + faixa + '<div class="topo">' + img + '<div class="txt">' + cab2 + ident + tipoHtml + '</div></div>' +
-             (sp ? linhaHtml(sp) : '') + botoesMini(it) + caixa + '</div>';
+             (sp ? linhaHtml(Object.assign({}, sp, { semChave: true })) : '') + botoesMini(it) + caixa + '</div>';
     }
     // cartão simples (veículo ou motorista disponível)
     const rota = linhas.length > 1;

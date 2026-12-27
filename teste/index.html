@@ -2981,5 +2981,41 @@ function formatarLinhaVeiculo(l) {
     }, MIN * 60000);
   })();
 </script>
+<script>
+/* ajusta a fonte da tag de tipo (ex.: Entregas) para caber no card */
+(function () {
+  var grade = document.getElementById('grade'), pendente = false;
+  function ajustar() {
+    pendente = false;
+    var tags = grade.querySelectorAll('.card.duplo .tipo-pill');
+    for (var i = 0; i < tags.length; i++) {
+      var t = tags[i];
+      t.style.fontSize = t.style.flexBasis = t.style.whiteSpace = '';
+      if (!t.clientWidth) continue;
+      var base = parseFloat(getComputedStyle(t).fontSize), tam = base;
+      var min = base * 0.65;
+      while (t.scrollWidth > t.clientWidth && tam > min) { tam -= 0.5; t.style.fontSize = tam + 'px'; }
+      if (t.scrollWidth > t.clientWidth) {   /* ainda não coube: usa uma linha só para ela */
+        t.parentNode.style.flexWrap = 'wrap';
+        t.style.flexBasis = '100%'; t.style.fontSize = '';
+        tam = base;
+        while (t.scrollWidth > t.clientWidth && tam > min) { tam -= 0.5; t.style.fontSize = tam + 'px'; }
+        if (t.scrollWidth > t.clientWidth) t.style.whiteSpace = 'normal';
+      }
+    }
+  }
+  function agendar() { if (!pendente) { pendente = true; requestAnimationFrame(ajustar); } }
+  new MutationObserver(function (lista) {
+    for (var i = 0; i < lista.length; i++) {
+      var n = lista[i].addedNodes;
+      for (var j = 0; j < n.length; j++)
+        if (n[j].nodeType === 1 && (n[j].matches('.tipo-pill') || n[j].querySelector('.tipo-pill'))) return agendar();
+    }
+  }).observe(grade, { childList: true, subtree: true });
+  window.addEventListener('resize', agendar);
+  if (document.fonts) document.fonts.ready.then(agendar);
+  agendar();
+})();
+</script>
 </body>
 </html>

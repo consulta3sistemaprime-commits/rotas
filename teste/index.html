@@ -1148,6 +1148,15 @@ svg.leaflet-image-layer.leaflet-interactive path {
   .card.duplo .pills .mod-pill { min-width: 0; }
   .card.duplo .lin.barra-st .ig { margin-left: auto; }
   .card.duplo .lin.barra-st .ig .ic { width: 1.4em; height: 1.4em; }
+  /* flexbox: os elementos ocupam a largura toda do cartão */
+  .card.duplo .txt { flex: 1; align-items: stretch; justify-content: center; align-self: center; }
+  .card.duplo .placa-pill { display: flex; justify-content: center; font-size: 1.15em; padding: .35em .5em; }
+  .card.duplo .pills { display: flex; align-items: stretch; width: 100%; }
+  .card.duplo .pills .mod-pill { flex: 1 0 auto; text-align: center; }
+  .card.duplo .pills .tipo-pill { flex: 1 1 auto; min-width: 0; justify-content: center; }
+  .card.duplo .pills .mod-pill, .card.duplo .pills .tipo-pill { font-size: .9em; padding: .35em .55em; }
+  .card.duplo .pills .bts { display: flex; flex: 1; }
+  .card.duplo .pills .bts .ib { flex: 1; justify-content: center; }
 </style>
 </head>
 <body>

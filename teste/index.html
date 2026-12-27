@@ -1098,6 +1098,41 @@ svg.leaflet-image-layer.leaflet-interactive path {
 		}
 	}
 
+
+  /* ===== cartão de rota: visual da referência ===== */
+  .col { container-type: inline-size; }
+  .card.duplo {
+    font-size: calc(var(--f-texto) * .9);        /* reserva para TVs antigas */
+    font-size: clamp(12px, 5.2cqw, 22px);        /* acompanha a largura da coluna */
+    padding: .8em; border-radius: .9em;
+  }
+  .card.duplo .topo { align-items: center; gap: .9em; }
+  .card.duplo .foto { width: 6em; height: 6em; border: 3px solid #fff; box-shadow: 0 0 0 1px #d1d5db, 0 2px 8px rgba(0,0,0,.12); }
+  .card.duplo .txt { gap: .5em; }
+  .card.duplo .tit { font-size: 1.55em; font-weight: 800; line-height: 1.15; color: #111827; }
+  .card.duplo .placa-pill { font-size: 1.15em; padding: .25em .8em; border: 2px solid #94a3b8; border-radius: .7em; }
+
+  .card.duplo .pills { margin-top: .8em; gap: .5em; }
+  .card.duplo .mod-pill,
+  .card.duplo .tipo-pill,
+  .card.duplo .ig-pill { font-size: .95em; padding: .3em .8em; border-radius: 999px; }
+  .card.duplo .tipo-pill { font-weight: 800; border-radius: .9em; }
+  .card.duplo .pills .bts { gap: .5em; }
+  .card.duplo .pills .bts .ib { font-size: .82em; padding: .5em .7em; border-radius: .9em; }
+
+  .card.duplo .lin { font-size: 1em; }
+  .card.duplo .lin .ic { width: 1.25em; height: 1.25em; }
+  .card.duplo .lin.barra-st { margin-top: .8em; padding: .6em .9em; border-radius: .9em; }
+  .card.duplo .lin.barra-st > .ic { width: 1.7em; height: 1.7em; }
+  .card.duplo .lin.barra-st .st-txt { font-size: 1.55em; }
+  .card.duplo .lin.barra-st .st-hora { font-size: .82em; }
+
+  .card.duplo .caixa-det { margin-top: .8em; padding: .7em; border-radius: 1em; }
+  .card.duplo .caixa-det .loc { padding: .65em .8em; border-radius: .7em; }
+  .card.duplo .caixa-det .loc b { font-size: 1em; font-weight: 800; }
+  .card.duplo .caixa-det .loc small { font-size: .85em; }
+  .card.duplo .caixa-det .tl { margin-top: .6em; }
+  .card.duplo .caixa-det .tl .lin { padding: .25em 0; gap: .65em; }
 </style>
 </head>
 <body>
@@ -1645,15 +1680,17 @@ function formatarLinhaVeiculo(l) {
       let igHtml = '';
       if (spd && spd.ig) {
         const lg = /lig/i.test(spd.ig) && !/desl/i.test(spd.ig);
-        igHtml = '<span class="ig-pill ' + (lg ? 'on' : 'off') + '" title="Ignição ' + (lg ? 'ligada' : 'desligada') + '">' + iconeLinha('chave') + '</span>';
+        igHtml = '<span class="ig-pill ' + (lg ? 'on' : 'off') + '">' + iconeLinha('chave') +
+          '<span>Ignição: ' + (lg ? 'Ligada' : 'Desligada') + '</span></span>';
       }
       const tipo = detalhes.filter(function (l) { return l.i === 'route'; })[0];
       const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
       const tipoHtml = tipo ? '<span class="tipo-pill">' + iconeLinha('truck') + '<span>' + esc(tipo.t) + '</span></span>' : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
       const botoes = botoesMini(it);
-      const todos = modelos.join('') + igHtml + tipoHtml + botoes;
-      const linha1 = todos ? '<div class="pills">' + todos + '</div>' : '', linha2 = '';
+      const fileira = function (h) { return h ? '<div class="pills">' + h + '</div>' : ''; };
+      const linha1 = fileira(modelos.join('') + igHtml);
+      const linha2 = fileira(tipoHtml + botoes);
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; })[0]; };
       const gps = por('gps'), sp = por('speed');
       const localHtml = gps ? '<div class="loc">' + iconeLinha('pin') + '<span><small>Localização Atual</small><b>' + esc(gps.t) + '</b></span></div>' : '';

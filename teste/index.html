@@ -1697,10 +1697,11 @@ function formatarLinhaVeiculo(l) {
       const faixa = it.alerta ? '<div class="faixa"><div class="alerta">' + iconeLinha('warn') + '<span>' + esc(it.alerta) + '</span></div></div>' : '';
       const tipoHtml = tipo ? '<span class="tipo-pill">' + iconeLinha('truck') + '<span>' + esc(tipo.t) + '</span></span>' : '';
       const cab2 = it.titulo ? '<div class="tit">' + esc(it.titulo) + '</div>' : '';
-      const botoes = botoesMini(it);
+      // um botão por fileira: 'm' = Posição, 'h' = Histórico
+      const botao = function (k) { const a = {}; a[k] = (it.acoes || {})[k]; return botoesMini(Object.assign({}, it, { acoes: a })); };
       const fileira = function (h) { return h ? '<div class="pills">' + h + '</div>' : ''; };
-      const linha1 = fileira(modelos.join('') + igHtml + tipoHtml);
-      const linha2 = fileira(botoes);
+      const linha1 = fileira(modelos.join('') + igHtml + botao('m'));
+      const linha2 = fileira(tipoHtml + botao('h'));
       const por = function (i) { return detalhes.filter(function (l) { return l.i === i; })[0]; };
       const gps = por('gps'), sp = por('speed');
       const localHtml = gps ? '<div class="loc">' + iconeLinha('pin') + '<span><small>Localização Atual</small><b>' + esc(gps.t) + '</b></span></div>' : '';
